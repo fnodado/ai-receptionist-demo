@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Bayside Dental Studio · AI receptionist demo",
+  title: "Bayside Dental Studio · Virtual receptionist",
   description:
-    "Portfolio demo of an AI dental-clinic receptionist: answers questions about services, prices and hours (English and Bisaya) and takes booking requests. Sample data only.",
+    "Ask Bayside Dental Studio about services, prices and opening hours, in English or Bisaya, and send a booking request.",
 };
 
 export const viewport: Viewport = {

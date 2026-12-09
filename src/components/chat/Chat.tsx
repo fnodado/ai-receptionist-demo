@@ -155,11 +155,7 @@ export function Chat() {
               {m.booking && (
                 <div className="mt-2 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-sm text-teal-900">
                   <p className="font-medium">Request received · Ref {m.booking.reference}</p>
-                  <p className="text-xs text-teal-800">
-                    {m.booking.mode === "demo"
-                      ? "(demo mode: not sent to a clinic)"
-                      : "(sent to the clinic's n8n workflow)"}
-                  </p>
+                  <p className="text-xs text-teal-800">The clinic will contact you to confirm.</p>
                 </div>
               )}
             </div>
@@ -262,7 +258,7 @@ export function Chat() {
             </button>
           </div>
           <div className="mt-1 flex items-start justify-between gap-2 text-xs">
-            <p className="text-slate-600">Demo only. Don&apos;t enter real medical or personal details.</p>
+            <p className="text-slate-600">Please don&apos;t share medical details here. The clinic will ask what it needs.</p>
             <span id={counterId} className={`shrink-0 tabular-nums ${counterClass}`}>
               {length}/{MAX_CHARS}
               <span className="sr-only"> characters</span>
