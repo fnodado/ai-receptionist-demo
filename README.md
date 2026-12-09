@@ -85,6 +85,9 @@ All server-side only (never `NEXT_PUBLIC_`). Set them in `.env.local` locally an
 | `ANTHROPIC_API_KEY` | yes | Claude API key. Without it `/api/chat` returns 503. |
 | `N8N_WEBHOOK_URL` | no | n8n webhook for bookings (https; http only for localhost). Unset = demo mode. |
 | `N8N_WEBHOOK_SECRET` | no | Sent as `x-demo-secret`; must match `BOOKING_WEBHOOK_SECRET` in n8n. |
+| `GOOGLE_SERVICE_ACCOUNT_EMAIL` | no | Service account that writes free check-up sign-ups to Google Sheets. See [docs/google-sheets-setup.md](docs/google-sheets-setup.md). |
+| `GOOGLE_PRIVATE_KEY` | no | That service account's private key. Server-only. |
+| `LEADS_SHEET_ID` | no | The Sheet ID. Without these three, sign-ups are kept in memory only. |
 
 n8n setup: [`automations/README.md`](automations/README.md).
 

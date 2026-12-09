@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { sendChat, type Booking, type ChatRole } from "./api";
+import { EMPTY_FREE_CHECKUP, FreeCheckupForm, type FreeCheckupInput } from "./FreeCheckupForm";
 import { FormattedText } from "./FormattedText";
 
 const MAX_CHARS = 500;
@@ -19,7 +20,10 @@ const CHIPS: { label: string; message: string }[] = [
   { label: "Scared of dentists", message: "Honestly I'm scared of dentists 😅" },
 ];
 
-type Msg = { id: number; role: ChatRole; content: string; booking?: Booking | null };
+type Msg = { id: number; role: ChatRole; content: string; booking?: Booking | null; form?: "free_checkup" | null };
+
+// Shown as the visitor's message when they submit the free check-up form (contact details stay out of the chat).
+const FORM_SENT = "I've sent my details for the free check-up.";
 type Notice = { message: string; action: "retry" | "new-chat" | null };
 
 // Greeting is local only: it is rendered but never sent to the API.
@@ -35,6 +39,12 @@ export function Chat() {
   const [streaming, setStreaming] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [locked, setLocked] = useState(false);
+  // Free check-up form: which assistant message shows it, the values typed so far, and a server error.
+  const [openFormId, setOpenFormId] = useState<number | null>(null);
+  const [formDraft, setFormDraft] = useState<FreeCheckupInput>(EMPTY_FREE_CHECKUP);
+  const [formError, setFormError] = useState<string | null>(null);
+  const formMsgIdRef = useRef<number | null>(null);
+  const pendingFormRef = useRef<FreeCheckupInput | null>(null);
   const nextId = useRef(1);
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -49,7 +59,7 @@ export function Chat() {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const run = useCallback(async (history: Msg[]) => {
+  const run = useCallback(async (history: Msg[], form?: FreeCheckupInput | null) => {
     abortRef.current?.abort();
     const ctrl = new AbortController();
     abortRef.current = ctrl;
@@ -60,16 +70,30 @@ export function Chat() {
       const apiMessages = history
         .filter((m) => m.id !== 0)
         .map((m) => ({ role: m.role, content: m.content }));
-      const result = await sendChat(apiMessages, ctrl.signal, (text) => {
-        if (abortRef.current === ctrl) setStreaming(text);
-      });
+      const result = await sendChat(
+        apiMessages,
+        ctrl.signal,
+        (text) => {
+          if (abortRef.current === ctrl) setStreaming(text);
+        },
+        form ? { endpoint: "/api/free-checkup", body: { form } } : undefined,
+      );
       if (abortRef.current !== ctrl) return;
       setStreaming(null);
       if (result.ok) {
+        const id = nextId.current++;
         setMessages((prev) => [
           ...prev,
-          { id: nextId.current++, role: "assistant", content: result.reply, booking: result.booking },
+          { id, role: "assistant", content: result.reply, booking: result.booking, form: result.form },
         ]);
+        if (form) {
+          pendingFormRef.current = null;
+          setFormDraft(EMPTY_FREE_CHECKUP);
+        }
+        if (result.form) {
+          setOpenFormId(id);
+          setFormError(null);
+        }
       } else if (result.kind === "network") {
         setNotice({ message: result.message, action: "retry" });
       } else if (result.code === "turn_limit") {
@@ -77,6 +101,12 @@ export function Chat() {
         setNotice({ message: result.message, action: "new-chat" });
       } else if (RETRYABLE.has(result.code)) {
         setNotice({ message: result.message, action: "retry" });
+      } else if (form) {
+        // Form rejected (e.g. invalid mobile): drop the "sent" message and reopen the form with the error.
+        pendingFormRef.current = null;
+        setMessages(history.slice(0, -1));
+        setOpenFormId(formMsgIdRef.current);
+        setFormError(result.message);
       } else {
         // Rejected message: drop it from history and give the text back to the visitor.
         const last = history[history.length - 1];
@@ -109,6 +139,18 @@ export function Chat() {
     [loading, locked, messages, notice, run],
   );
 
+  const submitForm = (values: FreeCheckupInput) => {
+    if (loading || locked) return;
+    formMsgIdRef.current = openFormId;
+    pendingFormRef.current = values;
+    setFormDraft(values);
+    setOpenFormId(null);
+    setFormError(null);
+    const next = [...messages, { id: nextId.current++, role: "user" as const, content: FORM_SENT }];
+    setMessages(next);
+    void run(next, values);
+  };
+
   const reset = () => {
     abortRef.current?.abort();
     abortRef.current = null;
@@ -119,6 +161,10 @@ export function Chat() {
     setLocked(false);
     setLoading(false);
     setStreaming(null);
+    setOpenFormId(null);
+    setFormDraft(EMPTY_FREE_CHECKUP);
+    setFormError(null);
+    pendingFormRef.current = null;
     inputRef.current?.focus();
   };
 
@@ -164,6 +210,9 @@ export function Chat() {
                 <span className="sr-only">{m.role === "user" ? "You: " : "Receptionist: "}</span>
                 {m.role === "user" ? m.content : <FormattedText text={m.content} />}
               </div>
+              {m.id === openFormId && (
+                <FreeCheckupForm initial={formDraft} error={formError} disabled={loading || locked} onSubmit={submitForm} />
+              )}
               {m.booking && (
                 <div className="mt-2 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-sm text-teal-900">
                   <p className="font-medium">Request received · Ref {m.booking.reference}</p>
@@ -209,7 +258,7 @@ export function Chat() {
             {notice.action === "retry" && (
               <button
                 type="button"
-                onClick={() => void run(messages)}
+                onClick={() => void run(messages, pendingFormRef.current)}
                 className="rounded-md bg-amber-900 px-3 py-1 text-xs font-medium text-white hover:bg-amber-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-900"
               >
                 Retry

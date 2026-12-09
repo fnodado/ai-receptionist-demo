@@ -3,7 +3,7 @@ export type ApiMessage = { role: ChatRole; content: string };
 export type Booking = { reference: string; mode: "webhook" | "demo" };
 
 export type ChatResult =
-  | { ok: true; reply: string; booking: Booking | null }
+  | { ok: true; reply: string; booking: Booking | null; form: "free_checkup" | null }
   | { ok: false; kind: "api"; status: number; code: string; message: string }
   | { ok: false; kind: "network"; message: string };
 
@@ -22,9 +22,11 @@ function parseBooking(v: unknown): Booking | null {
   return { reference: v.reference, mode: v.mode === "webhook" ? "webhook" : "demo" };
 }
 
+const parseForm = (v: unknown) => (v === "free_checkup" ? ("free_checkup" as const) : null);
+
 function fromJson(status: number, ok: boolean, data: unknown): ChatResult {
   if (ok && isRecord(data) && typeof data.reply === "string") {
-    return { ok: true, reply: data.reply, booking: parseBooking(data.booking) };
+    return { ok: true, reply: data.reply, booking: parseBooking(data.booking), form: parseForm(data.form) };
   }
   if (isRecord(data) && isRecord(data.error) && typeof data.error.message === "string") {
     const code = typeof data.error.code === "string" ? data.error.code : "unknown";
@@ -49,7 +51,7 @@ export function applyEvent(text: string, data: unknown): { text: string; result?
         text,
         result:
           typeof data.reply === "string"
-            ? { ok: true, reply: data.reply, booking: parseBooking(data.booking) }
+            ? { ok: true, reply: data.reply, booking: parseBooking(data.booking), form: parseForm(data.form) }
             : { ok: false, kind: "api", status: 200, code: "bad_response", message: GENERIC_MESSAGE },
       };
     case "error": {
@@ -94,13 +96,19 @@ async function readStream(res: Response, onText: OnText): Promise<ChatResult> {
   return { ok: false, kind: "api", status: 200, code: "upstream_error", message: GENERIC_MESSAGE };
 }
 
-export async function sendChat(messages: ApiMessage[], signal?: AbortSignal, onText: OnText = () => {}): Promise<ChatResult> {
+/** `extra`: send to another endpoint with extra body fields (the free check-up form). */
+export async function sendChat(
+  messages: ApiMessage[],
+  signal?: AbortSignal,
+  onText: OnText = () => {},
+  extra?: { endpoint: string; body: Record<string, unknown> },
+): Promise<ChatResult> {
   let res: Response;
   try {
-    res = await fetch("/api/chat", {
+    res = await fetch(extra?.endpoint ?? "/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-      body: JSON.stringify({ messages }),
+      body: JSON.stringify({ ...extra?.body, messages }),
       signal,
     });
   } catch (err) {

@@ -6,7 +6,7 @@ export type BookingResult = { ok: boolean; mode: "webhook" | "demo"; reference: 
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
-function makeReference(): string {
+export function makeReference(): string {
   let s = "";
   for (let i = 0; i < 6; i++) s += ALPHABET[randomInt(ALPHABET.length)];
   return `BDS-${s}`;

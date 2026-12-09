@@ -4,6 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 
 import { parseBooking, requestBookingTool } from "@/lib/booking";
 import { submitBooking } from "@/lib/booking-sink";
+import { showFreeCheckupFormTool } from "@/lib/free-checkup-service";
 import type { ChatMessage } from "@/lib/limits";
 import { clinicTimeNote } from "@/lib/clock";
 import { buildSystemPrompt } from "@/lib/prompt";
@@ -15,6 +16,8 @@ const MAX_ITERATIONS = 3;
 export type ChatResult = {
   reply: string;
   booking: { reference: string; mode: "webhook" | "demo" } | null;
+  /** Set when the receptionist asked the browser to show the free check-up form under this reply. */
+  form: "free_checkup" | null;
 };
 
 export type ChatErrorCode = "not_configured" | "offline" | "upstream_error";
@@ -42,6 +45,7 @@ const REPLY = {
     "Sorry, I can't help with that here. I can answer questions about Bayside Dental Studio or help you send a booking request. For anything else, the clinic team can help at 0917-000-0000.",
   empty:
     "Sorry, I didn't catch that. Could you say it another way? I can help with clinic questions and booking requests.",
+  formShown: "Just fill in the short form below to claim your free first check-up.",
   truncatedNote: "(Reply cut short. Ask me to continue if you need the rest.)",
   loopExhausted:
     "Sorry, I couldn't finish that just now. Please try again, or contact the clinic at 0917-000-0000 or hello@example.com.",
@@ -65,7 +69,8 @@ function getClient(): Anthropic {
 /** Streaming updates for the browser. `replace` resets the text shown so far (after a server-side fallback). */
 export type StreamEvent = { type: "delta"; text: string } | { type: "replace"; text: string };
 
-type RunOptions = { onEvent?: (e: StreamEvent) => void; now?: Date };
+/** `notes`: extra per-turn system messages from the server (trusted), e.g. a form outcome. */
+type RunOptions = { onEvent?: (e: StreamEvent) => void; now?: Date; notes?: string[] };
 
 /** Run one visitor turn: streamed Claude call + manual tool loop (max 3 model calls). */
 export async function runChat(history: ChatMessage[], opts: RunOptions = {}): Promise<ChatResult> {
@@ -80,9 +85,11 @@ export async function runChat(history: ChatMessage[], opts: RunOptions = {}): Pr
   const messages: Anthropic.Beta.BetaMessageParam[] = [
     ...history.map((m) => ({ role: m.role, content: m.content })),
     { role: "system", content: clinicTimeNote(opts.now) },
+    ...(opts.notes ?? []).map((content) => ({ role: "system" as const, content })),
   ];
 
   let booking: ChatResult["booking"] = null;
+  let form: ChatResult["form"] = null;
   // Visible text across all iterations of this turn, exactly as streamed to the browser.
   let shown = "";
 
@@ -97,7 +104,7 @@ export async function runChat(history: ChatMessage[], opts: RunOptions = {}): Pr
         fallbacks: "default",
         output_config: { effort: "low" },
         system,
-        tools: [requestBookingTool],
+        tools: [requestBookingTool, showFreeCheckupFormTool],
         messages,
       });
       for await (const event of stream) {
@@ -131,11 +138,20 @@ export async function runChat(history: ChatMessage[], opts: RunOptions = {}): Pr
         const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
         for (const block of response.content) {
           if (block.type !== "tool_use") continue;
+          if (block.name === showFreeCheckupFormTool.name) {
+            form = "free_checkup";
+            results.push({
+              type: "tool_result",
+              tool_use_id: block.id,
+              content: "The form is now shown under your reply. Finish with one short, friendly sentence asking them to fill it in. Do not ask for their details in chat.",
+            });
+            continue;
+          }
           const outcome = await handleToolUse(block, booking);
           if (outcome.booking) booking = outcome.booking;
           results.push(outcome.result);
         }
-        if (results.length === 0) return { reply: visible || REPLY.loopExhausted, booking };
+        if (results.length === 0) return { reply: visible || REPLY.loopExhausted, booking, form };
         // All tool results go back in one user message.
         messages.push({ role: "user", content: results });
         shown = visible;
@@ -150,19 +166,19 @@ export async function runChat(history: ChatMessage[], opts: RunOptions = {}): Pr
 
       case "refusal":
         // With fallbacks: "default" this only happens when the fallback model declined too.
-        return { reply: REPLY.refusal, booking };
+        return { reply: REPLY.refusal, booking, form: null };
 
       case "max_tokens":
-        return { reply: visible ? joinText(visible, REPLY.truncatedNote) : REPLY.loopExhausted, booking };
+        return { reply: visible ? joinText(visible, REPLY.truncatedNote) : REPLY.loopExhausted, booking, form };
 
       default:
         // end_turn, stop_sequence, model_context_window_exceeded, compaction, null
-        return { reply: visible || (booking ? bookingFallback(booking) : REPLY.empty), booking };
+        return { reply: visible || (booking ? bookingFallback(booking) : form ? REPLY.formShown : REPLY.empty), booking, form };
     }
   }
 
   console.warn(JSON.stringify({ evt: "chat_loop_exhausted", iterations: MAX_ITERATIONS, booking: booking !== null }));
-  return { reply: shown || (booking ? bookingFallback(booking) : REPLY.loopExhausted), booking };
+  return { reply: shown || (booking ? bookingFallback(booking) : REPLY.loopExhausted), booking, form };
 }
 
 function joinText(a: string, b: string): string {

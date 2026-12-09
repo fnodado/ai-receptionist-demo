@@ -13,7 +13,7 @@ describe("applyEvent", () => {
 
   it("done yields the final reply and booking", () => {
     const r = applyEvent("x", { type: "done", reply: "Final", booking: { reference: "BDS-1", mode: "demo" } });
-    expect(r.result).toEqual({ ok: true, reply: "Final", booking: { reference: "BDS-1", mode: "demo" } });
+    expect(r.result).toEqual({ ok: true, reply: "Final", booking: { reference: "BDS-1", mode: "demo" }, form: null });
   });
 
   it("error yields an api error with the server's code", () => {

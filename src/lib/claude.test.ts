@@ -76,7 +76,7 @@ beforeEach(() => {
 describe("runChat replies", () => {
   it("returns text on end_turn", async () => {
     create.mockResolvedValueOnce(msg("end_turn", [text("Hello there")]));
-    expect(await runChat(history)).toEqual({ reply: "Hello there", booking: null });
+    expect(await runChat(history)).toEqual({ reply: "Hello there", booking: null, form: null });
     expect(create).toHaveBeenCalledTimes(1);
   });
 
@@ -236,9 +236,8 @@ describe("runChat request params", () => {
     expect(p.system).toEqual([{ type: "text", text: "SYSTEM PROMPT", cache_control: { type: "ephemeral" } }]);
     expect(p).not.toHaveProperty("thinking");
     expect(p).not.toHaveProperty("tool_choice");
-    expect(p.tools).toHaveLength(1);
-    expect(p.tools[0].name).toBe("request_booking");
-    expect(p.tools[0].strict).toBe(true);
+    expect(p.tools.map((t: { name: string }) => t.name)).toEqual(["request_booking", "show_free_checkup_form"]);
+    expect(p.tools.every((t: { strict: boolean }) => t.strict)).toBe(true);
     expect(p.max_tokens).toBeGreaterThan(0);
   });
 
@@ -250,6 +249,25 @@ describe("runChat request params", () => {
     expect(msgs[1].role).toBe("system");
     expect(msgs[1].content).toMatch(/Saturday, December 12, 2026/);
     expect(msgs[1].content).toMatch(/1:30\s?PM/i);
+  });
+});
+
+describe("runChat free check-up form", () => {
+  it("show_free_checkup_form sets form and continues the turn", async () => {
+    create
+      .mockResolvedValueOnce(msg("tool_use", [{ type: "tool_use", id: "tu_f", name: "show_free_checkup_form", input: {} }]))
+      .mockResolvedValueOnce(msg("end_turn", [text("Fill in the form below!")]));
+    const r = await runChat(history);
+    expect(r).toEqual({ reply: "Fill in the form below!", booking: null, form: "free_checkup" });
+    expect(create.mock.calls[1][0].messages.at(-1).content[0]).toMatchObject({ type: "tool_result", tool_use_id: "tu_f" });
+    expect(submitBooking).not.toHaveBeenCalled();
+  });
+
+  it("server notes are added as system messages after the clinic time", async () => {
+    create.mockResolvedValueOnce(msg("end_turn", [text("ok")]));
+    await runChat(history, { notes: ["Outcome note"] });
+    const msgs = create.mock.calls[0][0].messages;
+    expect(msgs.at(-1)).toEqual({ role: "system", content: "Outcome note" });
   });
 });
 
