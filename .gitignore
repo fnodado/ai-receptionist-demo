@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Claude Code team files (personal tooling, never commit)
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+**/SKILL.md
+!.env.example
