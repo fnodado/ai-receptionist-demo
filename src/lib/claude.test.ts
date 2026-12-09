@@ -1,0 +1,270 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+const { create, submitBooking } = vi.hoisted(() => ({ create: vi.fn(), submitBooking: vi.fn() }));
+
+// Keep the real SDK (error classes, instanceof) but swap the network layer.
+vi.mock("@anthropic-ai/sdk", async () => {
+  const actual = await vi.importActual<typeof import("@anthropic-ai/sdk")>("@anthropic-ai/sdk");
+  const Real = actual.default;
+  class FakeAnthropic extends Real {
+    constructor() {
+      super({ apiKey: "test-key" });
+      Object.defineProperty(this, "beta", { value: { messages: { create } } });
+    }
+  }
+  return { ...actual, default: FakeAnthropic };
+});
+vi.mock("@/lib/booking-sink", () => ({ submitBooking }));
+vi.mock("@/lib/prompt", () => ({ buildSystemPrompt: () => "SYSTEM PROMPT" }));
+
+import Anthropic from "@anthropic-ai/sdk";
+
+import { ChatError, runChat } from "./claude";
+
+const history = [{ role: "user" as const, content: "hello" }];
+
+const usage = { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
+const msg = (stop_reason: string | null, content: unknown[]) => ({
+  id: "msg_1",
+  model: "claude-opus-5-5",
+  role: "assistant",
+  stop_reason,
+  content,
+  usage,
+});
+const text = (t: string) => ({ type: "text", text: t });
+const toolUse = (id: string, input: unknown, name = "request_booking") => ({ type: "tool_use", id, name, input });
+
+const validInput = {
+  name: "Juan Dela Cruz",
+  phone: "0917 123 4567",
+  email: null,
+  service: "Cleaning",
+  preferred_datetime: "Sat 10am",
+  notes: null,
+};
+
+beforeEach(() => {
+  create.mockReset();
+  submitBooking.mockReset();
+  submitBooking.mockResolvedValue({ ok: true, mode: "demo", reference: "BDS-ABC123" });
+  vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+  vi.spyOn(console, "info").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("runChat replies", () => {
+  it("returns text on end_turn", async () => {
+    create.mockResolvedValueOnce(msg("end_turn", [text("Hello there")]));
+    expect(await runChat(history)).toEqual({ reply: "Hello there", booking: null });
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to a friendly line on empty end_turn", async () => {
+    create.mockResolvedValueOnce(msg("end_turn", []));
+    expect((await runChat(history)).reply).toMatch(/didn't catch/);
+  });
+
+  it("returns a friendly reply on refusal", async () => {
+    create.mockResolvedValueOnce({ ...msg("refusal", []), stop_details: { category: "x" } });
+    const r = await runChat(history);
+    expect(r.reply).toMatch(/can't help with that/);
+    expect(r.booking).toBeNull();
+  });
+
+  it("appends a truncation note on max_tokens", async () => {
+    create.mockResolvedValueOnce(msg("max_tokens", [text("Partial answer")]));
+    const r = await runChat(history);
+    expect(r.reply).toContain("Partial answer");
+    expect(r.reply).toContain("Reply cut short");
+  });
+
+  it("max_tokens with no text gives the fallback line", async () => {
+    create.mockResolvedValueOnce(msg("max_tokens", []));
+    expect((await runChat(history)).reply).toMatch(/couldn't finish/);
+  });
+});
+
+describe("runChat tool loop", () => {
+  it("valid booking: submits once and returns the reference", async () => {
+    create
+      .mockResolvedValueOnce(msg("tool_use", [text("Sending"), toolUse("tu_1", validInput)]))
+      .mockResolvedValueOnce(msg("end_turn", [text("Done, ref BDS-ABC123")]));
+    const r = await runChat(history);
+    expect(submitBooking).toHaveBeenCalledTimes(1);
+    expect(submitBooking.mock.calls[0][0]).toMatchObject({ name: "Juan Dela Cruz", service: "Cleaning" });
+    expect(r.booking).toEqual({ reference: "BDS-ABC123", mode: "demo" });
+    expect(r.reply).toContain("BDS-ABC123");
+    const second = create.mock.calls[1][0].messages;
+    const last = second[second.length - 1];
+    expect(last.role).toBe("user");
+    expect(last.content[0]).toMatchObject({ type: "tool_result", tool_use_id: "tu_1" });
+    expect(last.content[0].is_error).toBeUndefined();
+  });
+
+  it("uses the booking fallback text when the model ends with no text", async () => {
+    create
+      .mockResolvedValueOnce(msg("tool_use", [toolUse("tu_1", validInput)]))
+      .mockResolvedValueOnce(msg("end_turn", []));
+    expect((await runChat(history)).reply).toContain("BDS-ABC123");
+  });
+
+  it("invalid tool input: is_error result sent back, nothing submitted", async () => {
+    create
+      .mockResolvedValueOnce(msg("tool_use", [toolUse("tu_1", { ...validInput, phone: null, email: null })]))
+      .mockResolvedValueOnce(msg("end_turn", [text("Need a contact")]));
+    const r = await runChat(history);
+    expect(submitBooking).not.toHaveBeenCalled();
+    expect(r.booking).toBeNull();
+    const msgs = create.mock.calls[1][0].messages;
+    const result = msgs[msgs.length - 1].content[0];
+    expect(result).toMatchObject({ type: "tool_result", tool_use_id: "tu_1", is_error: true });
+    expect(result.content).toMatch(/NOT sent/);
+  });
+
+  it("unknown tool name is rejected", async () => {
+    create
+      .mockResolvedValueOnce(msg("tool_use", [toolUse("tu_1", {}, "delete_everything")]))
+      .mockResolvedValueOnce(msg("end_turn", [text("ok")]));
+    await runChat(history);
+    expect(submitBooking).not.toHaveBeenCalled();
+    const msgs = create.mock.calls[1][0].messages;
+    expect(msgs[msgs.length - 1].content[0].is_error).toBe(true);
+  });
+
+  it("sink failure (ok:false) returns is_error and no booking", async () => {
+    submitBooking.mockResolvedValue({ ok: false, mode: "webhook", reference: "BDS-X" });
+    create
+      .mockResolvedValueOnce(msg("tool_use", [toolUse("tu_1", validInput)]))
+      .mockResolvedValueOnce(msg("end_turn", [text("sorry")]));
+    const r = await runChat(history);
+    expect(r.booking).toBeNull();
+    const msgs = create.mock.calls[1][0].messages;
+    expect(msgs[msgs.length - 1].content[0].is_error).toBe(true);
+  });
+
+  it("sink throwing is contained", async () => {
+    submitBooking.mockRejectedValue(new Error("boom"));
+    create
+      .mockResolvedValueOnce(msg("tool_use", [toolUse("tu_1", validInput)]))
+      .mockResolvedValueOnce(msg("end_turn", [text("sorry")]));
+    const r = await runChat(history);
+    expect(r.reply).toBe("sorry");
+    expect(r.booking).toBeNull();
+  });
+
+  it("second booking in one message is rejected, first reference kept", async () => {
+    create
+      .mockResolvedValueOnce(msg("tool_use", [toolUse("tu_1", validInput), toolUse("tu_2", validInput)]))
+      .mockResolvedValueOnce(msg("end_turn", [text("done")]));
+    const r = await runChat(history);
+    expect(submitBooking).toHaveBeenCalledTimes(1);
+    expect(r.booking?.reference).toBe("BDS-ABC123");
+    const msgs = create.mock.calls[1][0].messages;
+    const results = msgs[msgs.length - 1].content;
+    expect(results).toHaveLength(2);
+    expect(results[0].is_error).toBeUndefined();
+    expect(results[1]).toMatchObject({ tool_use_id: "tu_2", is_error: true });
+  });
+
+  it("caps the loop at 3 model calls", async () => {
+    create.mockImplementation(async () => msg("tool_use", [toolUse("tu_x", { bad: true })]));
+    const r = await runChat(history);
+    expect(create).toHaveBeenCalledTimes(3);
+    expect(r.reply).toMatch(/couldn't finish/);
+    expect(submitBooking).not.toHaveBeenCalled();
+  });
+
+  it("loop cap after a successful booking returns the booking fallback", async () => {
+    create
+      .mockResolvedValueOnce(msg("tool_use", [toolUse("tu_1", validInput)]))
+      .mockResolvedValue(msg("tool_use", [toolUse("tu_2", validInput)]));
+    const r = await runChat(history);
+    expect(create).toHaveBeenCalledTimes(3);
+    expect(submitBooking).toHaveBeenCalledTimes(1);
+    expect(r.reply).toContain("BDS-ABC123");
+  });
+
+  it("appends assistant content verbatim between iterations", async () => {
+    const content = [
+      { type: "thinking", thinking: "hmm", signature: "sig" },
+      text("Sending"),
+      toolUse("tu_1", validInput),
+    ];
+    create
+      .mockResolvedValueOnce(msg("tool_use", content))
+      .mockResolvedValueOnce(msg("end_turn", [text("ok")]));
+    await runChat(history);
+    const msgs = create.mock.calls[1][0].messages;
+    expect(msgs).toHaveLength(3);
+    expect(msgs[0]).toEqual({ role: "user", content: "hello" });
+    expect(msgs[1]).toEqual({ role: "assistant", content });
+    expect(msgs[1].content).toBe(content);
+  });
+});
+
+describe("runChat request params", () => {
+  it("sends the contracted parameters", async () => {
+    create.mockResolvedValueOnce(msg("end_turn", [text("hi")]));
+    await runChat(history);
+    const p = create.mock.calls[0][0];
+    expect(p.model).toBe("claude-opus-5-5");
+    expect(p.output_config).toEqual({ effort: "low" });
+    expect(p.betas).toEqual(["server-side-fallback-2026-07-01"]);
+    expect(p.fallbacks).toBe("default");
+    expect(p.system).toEqual([{ type: "text", text: "SYSTEM PROMPT", cache_control: { type: "ephemeral" } }]);
+    expect(p).not.toHaveProperty("thinking");
+    expect(p).not.toHaveProperty("tool_choice");
+    expect(p.tools).toHaveLength(1);
+    expect(p.tools[0].name).toBe("request_booking");
+    expect(p.tools[0].strict).toBe(true);
+    expect(p.max_tokens).toBeGreaterThan(0);
+  });
+});
+
+describe("runChat errors", () => {
+  it("missing API key -> not_configured (503), no API call", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    const err = await runChat(history).catch((e) => e);
+    expect(err).toBeInstanceOf(ChatError);
+    expect(err).toMatchObject({ code: "not_configured", status: 503 });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  const h = new Headers();
+  it.each([
+    ["AuthenticationError", () => Anthropic.APIError.generate(401, {}, "bad key", h), "auth"],
+    ["PermissionDeniedError", () => Anthropic.APIError.generate(403, {}, "no", h), "permission_denied"],
+    ["RateLimitError", () => Anthropic.APIError.generate(429, {}, "slow", h), "rate_limited"],
+    ["BadRequestError", () => Anthropic.APIError.generate(400, {}, "bad", h), "bad_request"],
+    ["InternalServerError", () => Anthropic.APIError.generate(500, {}, "oops", h), "server_error"],
+    ["APIConnectionTimeoutError", () => new Anthropic.APIConnectionTimeoutError(), "timeout"],
+    ["APIConnectionError", () => new Anthropic.APIConnectionError({ message: "down" }), "connection"],
+    ["plain Error", () => new Error("weird"), "unknown"],
+  ])("%s -> upstream_error (502)", async (_n, make, reason) => {
+    create.mockRejectedValueOnce(make());
+    const err = await runChat(history).catch((e) => e);
+    expect(err).toBeInstanceOf(ChatError);
+    expect(err).toMatchObject({ code: "upstream_error", status: 502, reason });
+    expect(err.message).not.toMatch(/bad key|oops|weird/);
+  });
+
+  it("logs never contain visitor text or booking PII", async () => {
+    const logs: string[] = [];
+    const push = (...a: unknown[]) => logs.push(a.map(String).join(" "));
+    vi.spyOn(console, "info").mockImplementation(push);
+    vi.spyOn(console, "warn").mockImplementation(push);
+    vi.spyOn(console, "error").mockImplementation(push);
+    create
+      .mockResolvedValueOnce(msg("tool_use", [toolUse("tu_1", { ...validInput, phone: null, email: null })]))
+      .mockResolvedValueOnce(msg("end_turn", [text("reply-text-xyz")]));
+    await runChat([{ role: "user", content: "my-secret-message" }]);
+    const all = logs.join("\n");
+    expect(all).not.toContain("my-secret-message");
+    expect(all).not.toContain("reply-text-xyz");
+    expect(all).not.toContain("Juan Dela Cruz");
+  });
+});
