@@ -13,7 +13,7 @@ If the sheet append fails: Telegram failure alert -> Respond 500 `{ "ok": false,
    - `Bayside Demo Telegram Bot` (Telegram API, token from BotFather)
 3. Replace `REPLACE_WITH_SHEET_ID` (Append Booking Row) and `REPLACE_WITH_TELEGRAM_CHAT_ID` (both Telegram nodes).
 4. Create a sheet tab named `Bookings` with header row: `reference, received_at, name, phone, email, service, preferred_datetime, notes, source`.
-5. Set the n8n env var `BOOKING_WEBHOOK_SECRET` to a long random value (self-hosted: environment of the n8n process; n8n Cloud may restrict `$env`, in which case swap the IF for Header Auth on the Webhook node).
+5. Set the n8n env var `BOOKING_WEBHOOK_SECRET` to a long random value (self-hosted: environment of the n8n process). Newer n8n versions block `$env` in nodes by default (`N8N_BLOCK_ENV_ACCESS_IN_NODE`); if the secret check errors, either set `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` or (recommended on n8n Cloud) swap the IF for Header Auth on the Webhook node.
 6. Test with the Test URL and the curl below. Activate only when you are ready for live use.
 
 ## Point the app at it
