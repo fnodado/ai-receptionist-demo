@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bayside Dental Studio · Free first check-up</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1350px; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color: #0f2f2d;
+    background: #f0fdfa;
+    overflow: hidden;
+  }
+  .page {
+    position: relative;
+    width: 1080px; height: 1350px;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 72px 80px 56px;
+    background:
+      radial-gradient(circle at 100% 0%, #99f6e4 0, rgba(153,246,228,0) 420px),
+      radial-gradient(circle at 0% 100%, #ccfbf1 0, rgba(204,251,241,0) 480px),
+      #f0fdfa;
+  }
+  .brand { display: flex; align-items: center; gap: 18px; align-self: flex-start; }
+  .logo {
+    width: 64px; height: 64px; border-radius: 18px; background: #134e4a;
+    display: grid; place-items: center;
+  }
+  .logo svg { width: 38px; height: 38px; }
+  .brand-name { font-size: 34px; font-weight: 700; letter-spacing: -0.5px; }
+  .brand-sub { font-size: 20px; color: #3f6b67; margin-top: 2px; }
+
+  .tag {
+    margin-top: 44px;
+    display: inline-block; padding: 10px 26px; border-radius: 999px;
+    background: #134e4a; color: #ccfbf1;
+    font-size: 24px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+  }
+  h1 {
+    margin-top: 28px; text-align: center;
+    font-size: 104px; line-height: 0.98; font-weight: 800; letter-spacing: -3px;
+  }
+  h1 .free { color: #0d9488; }
+  .bisaya { margin-top: 20px; font-size: 38px; font-weight: 600; color: #115e59; text-align: center; }
+
+  .card {
+    margin-top: 40px;
+    display: flex; align-items: center; gap: 44px;
+    background: #ffffff; border-radius: 36px; padding: 36px 48px 36px 36px;
+    box-shadow: 0 24px 60px rgba(19, 78, 74, 0.16);
+  }
+  .qr { width: 330px; height: 330px; border-radius: 20px; border: 3px solid #ccfbf1; padding: 6px; background: #fff; }
+  .qr img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  .cta-title { font-size: 46px; font-weight: 800; line-height: 1.05; letter-spacing: -1px; }
+  .cta-bisaya { font-size: 26px; color: #3f6b67; margin-top: 8px; font-weight: 600; }
+  .steps { margin-top: 26px; list-style: none; display: grid; gap: 14px; }
+  .steps li { display: flex; align-items: center; gap: 14px; font-size: 25px; }
+  .num {
+    flex: none; width: 38px; height: 38px; border-radius: 50%;
+    background: #ccfbf1; color: #134e4a; font-weight: 800; font-size: 21px;
+    display: grid; place-items: center;
+  }
+  .url { margin-top: 26px; font-size: 22px; color: #0d9488; font-weight: 600; }
+
+  .chat {
+    margin-top: 28px; display: flex; flex-direction: column; gap: 10px; align-self: stretch; padding: 0 60px;
+  }
+  .chat .me { align-self: flex-end; }
+  .chat .bot { align-self: flex-start; }
+  .bubble {
+    font-size: 24px; padding: 14px 22px; border-radius: 24px; max-width: 440px; line-height: 1.3;
+  }
+  .bubble.me { background: #0f766e; color: #fff; border-bottom-right-radius: 6px; }
+  .bubble.bot { background: #fff; border: 2px solid #ccfbf1; border-bottom-left-radius: 6px; }
+
+  .fine {
+    position: absolute; left: 80px; right: 80px; bottom: 44px;
+    font-size: 19px; color: #4b706c; text-align: center; line-height: 1.45;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ccfbf1" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 3c-2.5 0-4 2-4 4.5 0 3 1.2 4.5 1.8 7.5.5 2.6 1 6 2.6 6 1.8 0 1.6-5 4.6-5s2.8 5 4.6 5c1.6 0 2.1-3.4 2.6-6 .6-3 1.8-4.5 1.8-7.5C21 5 19.5 3 17 3c-2 0-3 1-5 1S9 3 7 3z"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-name">Bayside Dental Studio</div>
+      <div class="brand-sub">Family dentistry · Lahug, Cebu City</div>
+    </div>
+  </div>
+
+  <div class="tag">For new patients</div>
+  <h1>Your first<br>check-up is <span class="free">FREE</span></h1>
+  <p class="bisaya">Libre ang unang check-up!</p>
+
+  <div class="card">
+    <div class="qr"><img src="../qr-code.svg" alt="QR code to book"></div>
+    <div>
+      <div class="cta-title">Scan to book<br>in a minute</div>
+      <div class="cta-bisaya">I-scan aron mag-book</div>
+      <ul class="steps">
+        <li><span class="num">1</span>Scan with your phone camera</li>
+        <li><span class="num">2</span>Chat with our receptionist</li>
+        <li><span class="num">3</span>We'll call to confirm your time</li>
+      </ul>
+      <div class="url">bayside-dental-studio.vercel.app</div>
+    </div>
+  </div>
+
+  <div class="chat" aria-hidden="true">
+    <div class="bubble me">Pwede ba after work, mga 5?</div>
+    <div class="bubble bot">Oo, open mi hangtod 6 PM! Unsay pangalan nimo?</div>
+  </div>
+
+  <p class="fine">Free exam and treatment plan on your first visit (normally 500 PHP). New patients only, booking required, one per person.
+    Cleaning, X-rays and treatment are charged separately. Chat open 24/7.</p>
+</div>
+</body>
+</html>
