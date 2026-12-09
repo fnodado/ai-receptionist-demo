@@ -1,0 +1,275 @@
+"use client";
+
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { sendChat, type Booking, type ChatRole } from "./api";
+import { FormattedText } from "./FormattedText";
+
+const MAX_CHARS = 500;
+const WARN_AT = 450;
+
+const GREETING =
+  "Hello! I'm the virtual receptionist for Bayside Dental Studio. I can answer questions about services, prices and opening hours, and take booking requests.\nMaayong adlaw! Pwede ka mangutana bahin sa serbisyo, presyo, ug oras, ug mo-request ka og booking.";
+
+const CHIPS: { label: string; message: string }[] = [
+  { label: "Prices", message: "What are your prices?" },
+  { label: "Book a cleaning", message: "I'd like to book a cleaning." },
+  { label: "Opening hours", message: "What are your opening hours?" },
+  { label: "Bisaya example", message: "Pila ang bayad sa pa-limpyo sa ngipon?" },
+];
+
+type Msg = { id: number; role: ChatRole; content: string; booking?: Booking | null };
+type Notice = { message: string; action: "retry" | "new-chat" | null };
+
+// Greeting is local only: it is rendered but never sent to the API.
+const greetingMsg: Msg = { id: 0, role: "assistant", content: GREETING };
+
+const RETRYABLE = new Set(["upstream_error", "rate_limited", "bad_response"]);
+
+export function Chat() {
+  const [messages, setMessages] = useState<Msg[]>([greetingMsg]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [locked, setLocked] = useState(false);
+  const nextId = useRef(1);
+  const abortRef = useRef<AbortController | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const inputId = useId();
+  const counterId = useId();
+
+  useEffect(() => {
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages, loading, notice]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const run = useCallback(async (history: Msg[]) => {
+    abortRef.current?.abort();
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    setLoading(true);
+    setNotice(null);
+    try {
+      const apiMessages = history
+        .filter((m) => m.id !== 0)
+        .map((m) => ({ role: m.role, content: m.content }));
+      const result = await sendChat(apiMessages, ctrl.signal);
+      if (result.ok) {
+        setMessages((prev) => [
+          ...prev,
+          { id: nextId.current++, role: "assistant", content: result.reply, booking: result.booking },
+        ]);
+      } else if (result.kind === "network") {
+        setNotice({ message: result.message, action: "retry" });
+      } else if (result.code === "turn_limit") {
+        setLocked(true);
+        setNotice({ message: result.message, action: "new-chat" });
+      } else if (RETRYABLE.has(result.code)) {
+        setNotice({ message: result.message, action: "retry" });
+      } else {
+        // Rejected message: drop it from history and give the text back to the visitor.
+        const last = history[history.length - 1];
+        setMessages(history.slice(0, -1));
+        setInput((cur) => cur || last.content);
+        setNotice({ message: result.message, action: null });
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      setNotice({ message: "Something went wrong. Please try again.", action: "retry" });
+    } finally {
+      if (abortRef.current === ctrl) {
+        setLoading(false);
+        inputRef.current?.focus();
+      }
+    }
+  }, []);
+
+  const send = useCallback(
+    (raw: string) => {
+      const text = raw.trim();
+      if (!text || text.length > MAX_CHARS || loading || locked || notice?.action === "retry") return;
+      const next = [...messages, { id: nextId.current++, role: "user" as const, content: text }];
+      setMessages(next);
+      setInput("");
+      inputRef.current?.focus();
+      void run(next);
+    },
+    [loading, locked, messages, notice, run],
+  );
+
+  const reset = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    nextId.current = 1;
+    setMessages([greetingMsg]);
+    setInput("");
+    setNotice(null);
+    setLocked(false);
+    setLoading(false);
+    inputRef.current?.focus();
+  };
+
+  const length = input.length;
+  const counterClass =
+    length >= MAX_CHARS ? "text-red-700 font-medium" : length >= WARN_AT ? "text-amber-800 font-medium" : "text-slate-600";
+  const canSend = !loading && !locked && input.trim().length > 0 && notice?.action !== "retry";
+
+  return (
+    <section
+      aria-label="Chat with the AI receptionist"
+      className="flex h-[calc(100dvh-9rem)] min-h-[30rem] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:h-[40rem]"
+    >
+      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2">
+        <span className="text-sm font-medium text-slate-800">Reception chat</span>
+        <button
+          type="button"
+          onClick={reset}
+          className="rounded-md px-2 py-1 text-sm font-medium text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-teal-700"
+        >
+          New chat
+        </button>
+      </div>
+
+      <div
+        ref={listRef}
+        role="log"
+        aria-live="polite"
+        aria-label="Conversation"
+        className="flex-1 space-y-3 overflow-y-auto bg-slate-50 px-3 py-4 sm:px-4"
+      >
+        {messages.map((m) => (
+          <div key={m.id} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
+            <div className="max-w-[85%]">
+              <div
+                className={
+                  m.role === "user"
+                    ? "whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-teal-700 px-3 py-2 text-sm text-white"
+                    : "break-words rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
+                }
+              >
+                <span className="sr-only">{m.role === "user" ? "You: " : "Receptionist: "}</span>
+                {m.role === "user" ? m.content : <FormattedText text={m.content} />}
+              </div>
+              {m.booking && (
+                <div className="mt-2 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-sm text-teal-900">
+                  <p className="font-medium">Request received · Ref {m.booking.reference}</p>
+                  <p className="text-xs text-teal-800">
+                    {m.booking.mode === "demo"
+                      ? "(demo mode: not sent to a clinic)"
+                      : "(sent to the clinic's n8n workflow)"}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+
+        {loading && (
+          <div className="flex justify-start">
+            <div className="flex items-center gap-1 rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-4 py-3">
+              <span className="sr-only">Receptionist is typing</span>
+              {[0, 150, 300].map((d) => (
+                <span
+                  key={d}
+                  aria-hidden="true"
+                  style={{ animationDelay: `${d}ms` }}
+                  className="h-2 w-2 rounded-full bg-teal-600 motion-safe:animate-bounce"
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {notice && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950"
+          >
+            <span className="flex-1">{notice.message}</span>
+            {notice.action === "retry" && (
+              <button
+                type="button"
+                onClick={() => void run(messages)}
+                className="rounded-md bg-amber-900 px-3 py-1 text-xs font-medium text-white hover:bg-amber-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-900"
+              >
+                Retry
+              </button>
+            )}
+            {notice.action === "new-chat" && (
+              <button
+                type="button"
+                onClick={reset}
+                className="rounded-md bg-teal-700 px-3 py-1 text-xs font-medium text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              >
+                New chat
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="border-t border-slate-200 bg-white p-3">
+        <div className="mb-2 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Quick replies">
+          {CHIPS.map((c) => (
+            <button
+              key={c.label}
+              type="button"
+              disabled={loading || locked || notice?.action === "retry"}
+              onClick={() => send(c.message)}
+              className="shrink-0 rounded-full border border-teal-300 bg-white px-3 py-1 text-sm text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            send(input);
+          }}
+        >
+          <label htmlFor={inputId} className="sr-only">
+            Your message
+          </label>
+          <div className="flex items-end gap-2">
+            <textarea
+              id={inputId}
+              ref={inputRef}
+              rows={2}
+              value={input}
+              maxLength={MAX_CHARS}
+              disabled={locked}
+              aria-describedby={counterId}
+              placeholder="Type your message…"
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  if (canSend) send(input);
+                }
+              }}
+              className="min-h-[3rem] flex-1 resize-none rounded-lg border border-slate-400 px-3 py-2 text-base text-slate-900 placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-700 disabled:bg-slate-100"
+            />
+            <button
+              type="submit"
+              disabled={!canSend}
+              className="h-12 rounded-lg bg-teal-700 px-4 text-sm font-medium text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:bg-slate-400"
+            >
+              Send
+            </button>
+          </div>
+          <div className="mt-1 flex items-start justify-between gap-2 text-xs">
+            <p className="text-slate-600">Demo only. Don&apos;t enter real medical or personal details.</p>
+            <span id={counterId} className={`shrink-0 tabular-nums ${counterClass}`}>
+              {length}/{MAX_CHARS}
+              <span className="sr-only"> characters</span>
+            </span>
+          </div>
+        </form>
+      </div>
+    </section>
+  );
+}
