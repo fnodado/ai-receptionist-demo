@@ -4,9 +4,9 @@ A web chat receptionist for a **made-up** dental clinic in Cebu. It answers ques
 
 > **Demo, sample data.** The clinic, prices, contacts and address are fictional. Don't enter real medical or personal details.
 
-**Live demo:** https://ai-receptionist-demo-fawn.vercel.app (best on a phone: scan the QR code)
+**Live:** https://bayside-dental-studio.vercel.app (best on a phone: scan the QR code)
 
-<img src="docs/qr-code.png" alt="QR code to the live demo" width="160">
+<img src="docs/qr-code.png" alt="QR code to the live site" width="160">
 
 <!-- Screenshot: add docs/screenshot.png after deploy -->
 
