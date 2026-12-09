@@ -39,6 +39,8 @@ export function Chat() {
   const [streaming, setStreaming] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [locked, setLocked] = useState(false);
+  // The receptionist closed the chat: input and chips stay disabled until "New chat".
+  const [ended, setEnded] = useState(false);
   // Free check-up form: which assistant message shows it, the values typed so far, and a server error.
   const [openFormId, setOpenFormId] = useState<number | null>(null);
   const [formDraft, setFormDraft] = useState<FreeCheckupInput>(EMPTY_FREE_CHECKUP);
@@ -90,7 +92,11 @@ export function Chat() {
           pendingFormRef.current = null;
           setFormDraft(EMPTY_FREE_CHECKUP);
         }
-        if (result.form) {
+        if (result.ended) {
+          setLocked(true);
+          setEnded(true);
+          setOpenFormId(null);
+        } else if (result.form) {
           setOpenFormId(id);
           setFormError(null);
         }
@@ -161,6 +167,7 @@ export function Chat() {
     setInput("");
     setNotice(null);
     setLocked(false);
+    setEnded(false);
     setLoading(false);
     setStreaming(null);
     setOpenFormId(null);
@@ -251,6 +258,19 @@ export function Chat() {
           </div>
         )}
 
+        {ended && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">
+            <span className="flex-1">This chat has ended.</span>
+            <button
+              type="button"
+              onClick={reset}
+              className="rounded-md bg-teal-700 px-3 py-1 text-xs font-medium text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            >
+              New chat
+            </button>
+          </div>
+        )}
+
         {notice && (
           <div
             role="alert"
@@ -312,7 +332,7 @@ export function Chat() {
               maxLength={MAX_CHARS}
               disabled={locked}
               aria-describedby={counterId}
-              placeholder="Type your message…"
+              placeholder={ended ? "This chat has ended" : "Type your message…"}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {

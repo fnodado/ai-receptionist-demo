@@ -37,8 +37,16 @@ export function rateLimited(request: Request, limiter = rateLimiter): Response |
   );
 }
 
-/** Run a chat turn and stream it as SSE (see docs/design.md). */
-export async function streamChat(messages: ChatMessage[], opts: { notes?: string[] } = {}): Promise<Response> {
+/** A reply decided on the server without calling Claude (closed chat, thanks). Same JSON shape as a no-text turn. */
+export function fixedReply(reply: string, ended: boolean): Response {
+  const result: ChatResult = { reply, booking: null, form: null, ended };
+  return Response.json(result, { headers: { "Cache-Control": "no-store" } });
+}
+
+type StreamOptions = { notes?: string[]; onResult?: (result: ChatResult) => void };
+
+/** Run a chat turn and stream it as SSE (see docs/design.md). `onResult` runs once the turn finished. */
+export async function streamChat(messages: ChatMessage[], opts: StreamOptions = {}): Promise<Response> {
   // Stream the reply as Server-Sent Events. Wait for the first token first, so an error before any
   // text (offline, upstream failure) still returns a normal JSON error with the right status code.
   const encoder = new TextEncoder();
@@ -49,13 +57,16 @@ export async function streamChat(messages: ChatMessage[], opts: { notes?: string
   const firstEvent = new Promise<void>((resolve) => (signalFirst = resolve));
 
   const run = runChat(messages, {
-    ...opts,
+    notes: opts.notes,
     onEvent: (e: StreamEvent) => {
       const chunk = sse(e);
       if (sink) sink.enqueue(chunk);
       else buffered.push(chunk);
       signalFirst();
     },
+  }).then((result) => {
+    opts.onResult?.(result);
+    return result;
   });
 
   type Outcome = { kind: "streaming" } | { kind: "done"; result: ChatResult } | { kind: "error"; err: unknown };

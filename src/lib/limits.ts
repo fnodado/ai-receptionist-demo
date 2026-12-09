@@ -35,7 +35,7 @@ const turnLimit = (): ValidationResult => ({
   ok: false,
   status: 429,
   code: "turn_limit",
-  message: `This demo allows ${MAX_USER_TURNS} messages per conversation. Tap 'New chat' to start over.`,
+  message: `This chat has reached its limit of ${MAX_USER_TURNS} messages. Tap 'New chat' to start over.`,
 });
 
 export function validateChatRequest(body: unknown): ValidationResult {

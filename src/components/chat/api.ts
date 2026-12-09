@@ -3,7 +3,7 @@ export type ApiMessage = { role: ChatRole; content: string };
 export type Booking = { reference: string; mode: "webhook" | "demo" };
 
 export type ChatResult =
-  | { ok: true; reply: string; booking: Booking | null; form: "free_checkup" | null }
+  | { ok: true; reply: string; booking: Booking | null; form: "free_checkup" | null; ended: boolean }
   | { ok: false; kind: "api"; status: number; code: string; message: string }
   | { ok: false; kind: "network"; message: string };
 
@@ -24,9 +24,14 @@ function parseBooking(v: unknown): Booking | null {
 
 const parseForm = (v: unknown) => (v === "free_checkup" ? ("free_checkup" as const) : null);
 
+/** `ended`: the receptionist closed this chat; the input stays disabled until "New chat". */
+function okResult(data: Record<string, unknown>, reply: string): ChatResult {
+  return { ok: true, reply, booking: parseBooking(data.booking), form: parseForm(data.form), ended: data.ended === true };
+}
+
 function fromJson(status: number, ok: boolean, data: unknown): ChatResult {
   if (ok && isRecord(data) && typeof data.reply === "string") {
-    return { ok: true, reply: data.reply, booking: parseBooking(data.booking), form: parseForm(data.form) };
+    return okResult(data, data.reply);
   }
   if (isRecord(data) && isRecord(data.error) && typeof data.error.message === "string") {
     const code = typeof data.error.code === "string" ? data.error.code : "unknown";
@@ -51,7 +56,7 @@ export function applyEvent(text: string, data: unknown): { text: string; result?
         text,
         result:
           typeof data.reply === "string"
-            ? { ok: true, reply: data.reply, booking: parseBooking(data.booking), form: parseForm(data.form) }
+            ? okResult(data, data.reply)
             : { ok: false, kind: "api", status: 200, code: "bad_response", message: GENERIC_MESSAGE },
       };
     case "error": {

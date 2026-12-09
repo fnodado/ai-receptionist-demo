@@ -51,7 +51,7 @@ describe("validateChatRequest", () => {
     expect(validateChatRequest({ messages: convo(20) }).ok).toBe(true);
     expect(validateChatRequest({ messages: convo(21) })).toMatchObject({
       ok: false, status: 429, code: "turn_limit",
-      message: expect.stringContaining("New chat"),
+      message: "This chat has reached its limit of 20 messages. Tap 'New chat' to start over.",
     });
   });
 

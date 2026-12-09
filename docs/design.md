@@ -33,11 +33,13 @@ Success `200` is a Server-Sent Events stream (`Content-Type: text/event-stream`)
 ```
 data: {"type":"delta","text":"Sure, "}          // append to the reply shown so far
 data: {"type":"replace","text":""}              // reset the shown text (server-side model fallback)
-data: {"type":"done","reply":"string","booking":{"reference":"BDS-XXXX","mode":"webhook"|"demo"}|null}
+data: {"type":"done","reply":"string","booking":{"reference":"BDS-XXXX","mode":"webhook"|"demo"}|null,"form":"free_checkup"|null,"ended":boolean}
 data: {"type":"error","code":"upstream_error","message":"string"}   // failure after text started
 ```
 - The server waits for the first token before switching to SSE, so failures before any text still return the JSON errors below with their status codes. `done.reply` is authoritative; the client replaces the streamed text with it.
-- If the turn finishes without streaming any text, the server answers with plain JSON `{ "reply": "string", "booking": ... | null }`; the client handles both.
+- If the turn finishes without streaming any text, the server answers with plain JSON `{ "reply": "string", "booking": ... | null, "form": ... | null, "ended": boolean }`; the client handles both.
+- `ended: true`: the receptionist closed the chat (`end_chat` tool); `reply` is a fixed closing line (English, Bisaya or Tagalog). The client disables the input and quick replies and shows "This chat has ended" with a New chat button. For 30 minutes after that (per IP, in memory, per instance), and for any request whose history contains a closing line, `/api/chat` returns the closing line as plain JSON with `ended: true` without calling Claude.
+- Thanks-only messages (when the previous assistant message did not end with a question) get a fixed reply as plain JSON with `ended: false`, without calling Claude (`src/lib/small-talk.ts`). Both short-circuits run after the rate limit and validation, so they still count toward the limits.
 
 Errors (JSON `{ "error": { "code": string, "message": string } }`, message is friendly and safe to show):
 | Status | code | When |

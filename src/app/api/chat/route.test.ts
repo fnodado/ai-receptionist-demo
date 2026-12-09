@@ -20,6 +20,7 @@ vi.mock("@/lib/claude", () => {
 });
 
 import { ChatError } from "@/lib/claude";
+import { CLOSING_LINES } from "@/lib/end-chat";
 import { POST } from "./route";
 
 let ipCounter = 0;
@@ -116,7 +117,9 @@ describe("POST /api/chat", () => {
   it("429 turn_limit at 21 user turns, 200 at 20", async () => {
     const res = await POST(req({ messages: userMsgs(21) }));
     expect(res.status).toBe(429);
-    expect((await res.json()).error.code).toBe("turn_limit");
+    const json = await res.json();
+    expect(json.error.code).toBe("turn_limit");
+    expect(json.error.message).not.toMatch(/demo/i);
     expect((await POST(req({ messages: userMsgs(20) }))).status).toBe(200);
   });
 
@@ -154,5 +157,127 @@ describe("POST /api/chat", () => {
     const res = await POST(req({ messages: [{ role: "user", content: "hi" }] }));
     expect(res.status).toBe(502);
     expect(JSON.stringify(await res.json())).not.toContain("ENOENT");
+  });
+
+  describe("ended chats", () => {
+    const ended = { reply: CLOSING_LINES.ceb, booking: null, form: null, ended: true };
+
+    it("after end_chat, the same IP gets the closing line for new chats without calling Claude", async () => {
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+      const ip = "198.51.100.10";
+      runChat.mockResolvedValueOnce(ended);
+      const first = await POST(req({ messages: [{ role: "user", content: "troll" }] }, ip));
+      expect(await first.json()).toEqual(ended);
+      expect(runChat).toHaveBeenCalledTimes(1);
+
+      // A fresh history (e.g. "New chat" or a modified client) from the same IP.
+      const again = await POST(req({ messages: [{ role: "user", content: "How much is a cleaning?" }] }, ip));
+      expect(again.status).toBe(200);
+      expect(again.headers.get("Cache-Control")).toBe("no-store");
+      expect(await again.json()).toEqual({ reply: CLOSING_LINES.ceb, booking: null, form: null, ended: true });
+      expect(runChat).toHaveBeenCalledTimes(1);
+
+      const logs = info.mock.calls.map((c) => String(c[0]));
+      expect(logs).toContain("[chat] blocked ended_ip");
+      expect(logs.join(" ")).not.toContain(ip);
+      expect(logs.join(" ")).not.toContain("cleaning");
+
+      // Other IPs are unaffected.
+      expect((await POST(req({ messages: [{ role: "user", content: "hi" }] }, "198.51.100.11"))).status).toBe(200);
+      expect(runChat).toHaveBeenCalledTimes(2);
+    });
+
+    it("an off_topic end closes only that chat; a new chat from the same IP still reaches Claude", async () => {
+      const ip = "198.51.100.30";
+      runChat.mockResolvedValueOnce({ ...ended, endReason: "off_topic" });
+      await POST(req({ messages: [{ role: "user", content: "troll" }] }, ip));
+      runChat.mockResolvedValueOnce({ reply: "Cleaning is 1,200-1,800 PHP.", booking: null, form: null, ended: false });
+      const again = await POST(req({ messages: [{ role: "user", content: "How much is a cleaning?" }] }, ip));
+      expect(again.status).toBe(200);
+      expect(runChat).toHaveBeenCalledTimes(2);
+    });
+
+    it("marks the IP after a streamed (SSE) end too", async () => {
+      const ip = "198.51.100.20";
+      runChat.mockImplementationOnce(async (_m: unknown, opts: { onEvent: (e: unknown) => void }) => {
+        opts.onEvent({ type: "replace", text: CLOSING_LINES.en });
+        return { reply: CLOSING_LINES.en, booking: null, form: null, ended: true };
+      });
+      const res = await POST(req({ messages: [{ role: "user", content: "troll" }] }, ip));
+      expect(await res.text()).toContain('"ended":true');
+      const again = await POST(req({ messages: [{ role: "user", content: "hi" }] }, ip));
+      expect((await again.json()).reply).toBe(CLOSING_LINES.en);
+      expect(runChat).toHaveBeenCalledTimes(1);
+    });
+
+    it("a closing line in the history short-circuits without calling Claude", async () => {
+      vi.spyOn(console, "info").mockImplementation(() => {});
+      const res = await POST(
+        req({
+          messages: [
+            { role: "user", content: "troll" },
+            { role: "assistant", content: CLOSING_LINES.tl },
+            { role: "user", content: "still here" },
+          ],
+        }),
+      );
+      expect(await res.json()).toEqual({ reply: CLOSING_LINES.tl, booking: null, form: null, ended: true });
+      expect(runChat).not.toHaveBeenCalled();
+    });
+
+    it("a normal reply does not flag the IP", async () => {
+      const ip = "198.51.100.30";
+      await POST(req({ messages: [{ role: "user", content: "hi" }] }, ip));
+      await POST(req({ messages: [{ role: "user", content: "hi again" }] }, ip));
+      expect(runChat).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("small talk", () => {
+    it("thanks-only message gets a free reply without calling Claude", async () => {
+      vi.spyOn(console, "info").mockImplementation(() => {});
+      const res = await POST(
+        req({
+          messages: [
+            { role: "user", content: "book me" },
+            { role: "assistant", content: "Your request was received. Reference: BDS-ABC123." },
+            { role: "user", content: "Salamat kaayo!" },
+          ],
+        }),
+      );
+      expect(res.status).toBe(200);
+      const json = await res.json();
+      expect(json).toMatchObject({ booking: null, form: null, ended: false });
+      expect(json.reply).toMatch(/Walay sapayan|Way problema/);
+      expect(runChat).not.toHaveBeenCalled();
+    });
+
+    it("thanks after a question goes to Claude (could be an answer)", async () => {
+      await POST(
+        req({
+          messages: [
+            { role: "user", content: "book me" },
+            { role: "assistant", content: "Is it OK to send these details to the clinic?" },
+            { role: "user", content: "thanks" },
+          ],
+        }),
+      );
+      expect(runChat).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(["ok", "yes", "sige", "oo", "thanks, how much is cleaning?"])("%j goes to Claude", async (content) => {
+      await POST(req({ messages: [{ role: "user", content }] }));
+      expect(runChat).toHaveBeenCalledTimes(1);
+    });
+
+    it("small talk still counts toward the rate limit", async () => {
+      vi.spyOn(console, "info").mockImplementation(() => {});
+      const ip = "198.51.100.40";
+      for (let i = 0; i < 10; i++) {
+        expect((await POST(req({ messages: [{ role: "user", content: "thanks" }] }, ip))).status).toBe(200);
+      }
+      expect((await POST(req({ messages: [{ role: "user", content: "thanks" }] }, ip))).status).toBe(429);
+      expect(runChat).not.toHaveBeenCalled();
+    });
   });
 });

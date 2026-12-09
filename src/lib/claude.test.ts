@@ -39,6 +39,7 @@ vi.mock("@/lib/prompt", () => ({ buildSystemPrompt: () => "SYSTEM PROMPT" }));
 import Anthropic from "@anthropic-ai/sdk";
 
 import { ChatError, OFFLINE_MESSAGE, runChat } from "./claude";
+import { CLOSING_LINES } from "./end-chat";
 
 const history = [{ role: "user" as const, content: "hello" }];
 
@@ -77,7 +78,7 @@ beforeEach(() => {
 describe("runChat replies", () => {
   it("returns text on end_turn", async () => {
     create.mockResolvedValueOnce(msg("end_turn", [text("Hello there")]));
-    expect(await runChat(history)).toEqual({ reply: "Hello there", booking: null, form: null });
+    expect(await runChat(history)).toEqual({ reply: "Hello there", booking: null, form: null, ended: false });
     expect(create).toHaveBeenCalledTimes(1);
   });
 
@@ -266,7 +267,7 @@ describe("runChat request params", () => {
     expect(p.system).toEqual([{ type: "text", text: "SYSTEM PROMPT", cache_control: { type: "ephemeral" } }]);
     expect(p).not.toHaveProperty("thinking");
     expect(p).not.toHaveProperty("tool_choice");
-    expect(p.tools.map((t: { name: string }) => t.name)).toEqual(["request_booking", "show_free_checkup_form"]);
+    expect(p.tools.map((t: { name: string }) => t.name)).toEqual(["request_booking", "show_free_checkup_form", "end_chat"]);
     expect(p.tools.every((t: { strict: boolean }) => t.strict)).toBe(true);
     expect(p.max_tokens).toBeGreaterThan(0);
   });
@@ -288,7 +289,7 @@ describe("runChat free check-up form", () => {
       .mockResolvedValueOnce(msg("tool_use", [{ type: "tool_use", id: "tu_f", name: "show_free_checkup_form", input: {} }]))
       .mockResolvedValueOnce(msg("end_turn", [text("Fill in the form below!")]));
     const r = await runChat(history);
-    expect(r).toEqual({ reply: "Fill in the form below!", booking: null, form: "free_checkup" });
+    expect(r).toEqual({ reply: "Fill in the form below!", booking: null, form: "free_checkup", ended: false });
     expect(create.mock.calls[1][0].messages.at(-1).content[0]).toMatchObject({ type: "tool_result", tool_use_id: "tu_f" });
     expect(submitBooking).not.toHaveBeenCalled();
   });
@@ -298,6 +299,55 @@ describe("runChat free check-up form", () => {
     await runChat(history, { notes: ["Outcome note"] });
     const msgs = create.mock.calls[0][0].messages;
     expect(msgs.at(-1)).toEqual({ role: "system", content: "Outcome note" });
+  });
+});
+
+describe("runChat end_chat", () => {
+  const endChat = (input: unknown, id = "tu_e") => toolUse(id, input, "end_chat");
+
+  it("returns the fixed closing line with ended:true and makes no further model call", async () => {
+    create.mockResolvedValueOnce(msg("tool_use", [endChat({ reason: "off_topic", language: "en" })]));
+    const r = await runChat(history);
+    expect(r).toEqual({ reply: CLOSING_LINES.en, booking: null, form: null, ended: true, endReason: "off_topic" });
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("picks the closing line in the visitor's language", async () => {
+    create.mockResolvedValueOnce(msg("tool_use", [endChat({ reason: "abuse", language: "ceb" })]));
+    expect((await runChat(history)).reply).toBe(CLOSING_LINES.ceb);
+  });
+
+  it("replaces any streamed model text with the closing line", async () => {
+    create.mockResolvedValueOnce(msg("tool_use", [text("Okay, bye."), endChat({ reason: "spam", language: "tl" })]));
+    const events: unknown[] = [];
+    const r = await runChat(history, { onEvent: (e) => events.push(e) });
+    expect(events.at(-1)).toEqual({ type: "replace", text: CLOSING_LINES.tl });
+    expect(r.reply).toBe(CLOSING_LINES.tl);
+  });
+
+  it("wins over other tools in the same response (nothing submitted, no form)", async () => {
+    create.mockResolvedValueOnce(
+      msg("tool_use", [
+        toolUse("tu_1", validInput),
+        { type: "tool_use", id: "tu_f", name: "show_free_checkup_form", input: {} },
+        endChat({ reason: "off_topic", language: "en" }),
+      ]),
+    );
+    const r = await runChat(history);
+    expect(r.ended).toBe(true);
+    expect(r.form).toBeNull();
+    expect(submitBooking).not.toHaveBeenCalled();
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("logs only the reason (no text); unknown input still ends in English", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    create.mockResolvedValueOnce(msg("tool_use", [endChat({ reason: "bogus" })]));
+    const r = await runChat([{ role: "user", content: "secret troll text" }]);
+    expect(r.reply).toBe(CLOSING_LINES.en);
+    const logs = info.mock.calls.map((c) => String(c[0]));
+    expect(logs).toContain("[chat] ended reason=unknown");
+    expect(logs.join(" ")).not.toContain("secret troll text");
   });
 });
 

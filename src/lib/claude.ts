@@ -4,6 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 
 import { parseBooking, requestBookingTool } from "@/lib/booking";
 import { submitBooking } from "@/lib/booking-sink";
+import { CLOSING_LINES, endChatTool, parseEndChat, type EndReason } from "@/lib/end-chat";
 import { showFreeCheckupFormTool } from "@/lib/free-checkup-service";
 import type { ChatMessage } from "@/lib/limits";
 import { clinicTimeNote } from "@/lib/clock";
@@ -18,6 +19,10 @@ export type ChatResult = {
   booking: { reference: string; mode: "webhook" | "demo" } | null;
   /** Set when the receptionist asked the browser to show the free check-up form under this reply. */
   form: "free_checkup" | null;
+  /** True when the receptionist closed the chat (end_chat). The reply is then a fixed closing line. */
+  ended: boolean;
+  /** Why the chat was ended (server-side use: only abuse/spam lock the visitor out of new chats). */
+  endReason?: EndReason | "unknown";
 };
 
 export type ChatErrorCode = "not_configured" | "offline" | "upstream_error";
@@ -104,7 +109,7 @@ export async function runChat(history: ChatMessage[], opts: RunOptions = {}): Pr
         fallbacks: "default",
         output_config: { effort: "low" },
         system,
-        tools: [requestBookingTool, showFreeCheckupFormTool],
+        tools: [requestBookingTool, showFreeCheckupFormTool, endChatTool],
         messages,
       });
       for await (const event of stream) {
@@ -133,6 +138,17 @@ export async function runChat(history: ChatMessage[], opts: RunOptions = {}): Pr
 
     switch (response.stop_reason) {
       case "tool_use": {
+        // end_chat wins over any other tool in the same response: fixed closing line, no further model call.
+        const end = response.content.find(
+          (b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use" && b.name === endChatTool.name,
+        );
+        if (end) {
+          const { reason, language } = parseEndChat(end.input);
+          console.info(`[chat] ended reason=${reason}`);
+          const reply = CLOSING_LINES[language];
+          if (shown) emit({ type: "replace", text: reply });
+          return { reply, booking, form: null, ended: true, endReason: reason };
+        }
         // Append the full content (thinking, fallback and tool_use blocks unchanged).
         messages.push({ role: "assistant", content: response.content });
         const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
@@ -151,7 +167,7 @@ export async function runChat(history: ChatMessage[], opts: RunOptions = {}): Pr
           if (outcome.booking) booking = outcome.booking;
           results.push(outcome.result);
         }
-        if (results.length === 0) return { reply: visible || REPLY.loopExhausted, booking, form };
+        if (results.length === 0) return { reply: visible || REPLY.loopExhausted, booking, form, ended: false };
         // All tool results go back in one user message.
         messages.push({ role: "user", content: results });
         shown = visible;
@@ -166,19 +182,19 @@ export async function runChat(history: ChatMessage[], opts: RunOptions = {}): Pr
 
       case "refusal":
         // With fallbacks: "default" this only happens when the fallback model declined too.
-        return { reply: REPLY.refusal, booking, form: null };
+        return { reply: REPLY.refusal, booking, form: null, ended: false };
 
       case "max_tokens":
-        return { reply: visible ? joinText(visible, REPLY.truncatedNote) : REPLY.loopExhausted, booking, form };
+        return { reply: visible ? joinText(visible, REPLY.truncatedNote) : REPLY.loopExhausted, booking, form, ended: false };
 
       default:
         // end_turn, stop_sequence, model_context_window_exceeded, compaction, null
-        return { reply: visible || (booking ? bookingFallback(booking) : form ? REPLY.formShown : REPLY.empty), booking, form };
+        return { reply: visible || (booking ? bookingFallback(booking) : form ? REPLY.formShown : REPLY.empty), booking, form, ended: false };
     }
   }
 
   console.warn(JSON.stringify({ evt: "chat_loop_exhausted", iterations: MAX_ITERATIONS, booking: booking !== null }));
-  return { reply: shown || (booking ? bookingFallback(booking) : REPLY.loopExhausted), booking, form };
+  return { reply: shown || (booking ? bookingFallback(booking) : REPLY.loopExhausted), booking, form, ended: false };
 }
 
 function joinText(a: string, b: string): string {
