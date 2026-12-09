@@ -30,13 +30,21 @@ Staff speak English, Cebuano (Bisaya) and Tagalog.
 - Lunch break: 12:00 PM - 1:00 PM (phones are answered, no procedures).
 - Walk-ins are accepted when a slot is free; patients with appointments go first.
 
+## Current offer: free first check-up for new patients
+
+- New patients get their first check-up and consultation (exam and treatment plan) free. Normal price is 500 PHP.
+- New patients only: anyone who has not visited Bayside Dental Studio before. Returning patients pay the normal 500 PHP.
+- Booking required: send a booking request (service "Consultation / check-up") or call the clinic. Walk-ins pay the normal price.
+- Covers the exam and treatment plan only. Cleaning, X-rays and any treatment are charged at the normal prices below.
+- One free check-up per person. For kids (age 3-12) the free first visit is the kids dental visit.
+
 ## Services and prices (PHP)
 
 Prices are the clinic's standard rates. Some treatments depend on an exam or X-ray; for those the final price is given by the dentist after the check-up.
 
 | Service | Price (PHP) | Notes |
 |---|---|---|
-| Consultation / check-up | 500 | Exam and treatment plan. Waived if you have treatment the same day. |
+| Consultation / check-up | 500 | Exam and treatment plan. Free for new patients on their first visit (see current offer). Waived if you have treatment the same day. |
 | Kids dental visit (age 3-12) | 400 | Check-up, cleaning tips, fluoride advice. A parent or guardian must stay. |
 | Cleaning (oral prophylaxis) | 1,200 - 1,800 | 1,200 for light; up to 1,800 for heavy tartar. Dentist decides after the exam. |
 | Fluoride treatment | 800 | Often added to a kids visit or cleaning. |

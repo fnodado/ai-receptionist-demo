@@ -8,7 +8,7 @@ const MAX_CHARS = 500;
 const WARN_AT = 450;
 
 const GREETING =
-  "Hello! I'm the virtual receptionist for Bayside Dental Studio. I can answer questions about services, prices and opening hours, and take booking requests.\nMaayong adlaw! Pwede ka mangutana bahin sa serbisyo, presyo, ug oras, ug mo-request ka og booking.";
+  "Hello! New patients get a **free first check-up** at Bayside Dental Studio. I can book it for you, or answer questions about services, prices and opening hours.\nMaayong adlaw! **Libre ang unang check-up** para sa bag-ong pasyente. Pwede ko ikaw i-book, o pangutan-a ko bahin sa serbisyo, presyo, ug oras.";
 
 const CHIPS: { label: string; message: string }[] = [
   { label: "Prices", message: "What are your prices?" },
