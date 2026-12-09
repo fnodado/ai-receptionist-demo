@@ -60,13 +60,14 @@ const validInput = {
   email: null,
   service: "Cleaning",
   preferred_datetime: "Sat 10am",
+  start_local: null,
   notes: null,
 };
 
 beforeEach(() => {
   create.mockReset();
   submitBooking.mockReset();
-  submitBooking.mockResolvedValue({ ok: true, mode: "demo", reference: "BDS-ABC123" });
+  submitBooking.mockResolvedValue({ ok: true, mode: "demo", reference: "BDS-ABC123", calendar: "off" });
   vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
   vi.spyOn(console, "info").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -120,6 +121,19 @@ describe("runChat tool loop", () => {
     expect(last.role).toBe("user");
     expect(last.content[0]).toMatchObject({ type: "tool_result", tool_use_id: "tu_1" });
     expect(last.content[0].is_error).toBeUndefined();
+  });
+
+  it("tool_result mentions the tentative hold only when one was created, and never says confirmed", async () => {
+    submitBooking.mockResolvedValue({ ok: true, mode: "demo", reference: "BDS-ABC123", calendar: "created" });
+    create
+      .mockResolvedValueOnce(msg("tool_use", [toolUse("tu_1", validInput)]))
+      .mockResolvedValueOnce(msg("end_turn", [text("ok")]));
+    await runChat(history);
+    const msgs = create.mock.calls[1][0].messages;
+    const content = msgs[msgs.length - 1].content[0].content as string;
+    expect(content).toContain("not yet confirmed");
+    expect(content).toContain("tentative hold");
+    expect(content).toContain("clinic will confirm");
   });
 
   it("uses the booking fallback text when the model ends with no text", async () => {

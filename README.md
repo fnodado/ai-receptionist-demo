@@ -88,6 +88,7 @@ All server-side only (never `NEXT_PUBLIC_`). Set them in `.env.local` locally an
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL` | no | Service account that writes free check-up sign-ups to Google Sheets. See [docs/google-sheets-setup.md](docs/google-sheets-setup.md). |
 | `GOOGLE_PRIVATE_KEY` | no | That service account's private key. Server-only. |
 | `LEADS_SHEET_ID` | no | The Sheet ID. Without these three, sign-ups are kept in memory only. |
+| `GOOGLE_CALENDAR_ID` | no | Clinic calendar for tentative (unconfirmed) booking holds. Needs the two Google vars above. Unset = no calendar holds. See [docs/google-calendar-setup.md](docs/google-calendar-setup.md). |
 
 n8n setup: [`automations/README.md`](automations/README.md).
 

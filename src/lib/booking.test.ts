@@ -8,6 +8,7 @@ const valid = {
   email: "juan@example.com",
   service: "Cleaning",
   preferred_datetime: "next Tuesday morning",
+  start_local: null as string | null,
   notes: "first visit",
 };
 
@@ -52,6 +53,18 @@ describe("parseBooking", () => {
 
   it.each(["+63 917 123 4567", "(032) 123-4567", "0917.123.4567"])("accepts phone %s", (phone) => {
     expect(parseBooking({ ...valid, phone }).ok).toBe(true);
+  });
+
+  it("accepts a well-formed start_local and rejects a bad one", () => {
+    expect(parseBooking({ ...valid, start_local: "2026-12-14T10:30" }).ok).toBe(true);
+    expect(parseBooking({ ...valid, start_local: "tomorrow 10am" }).ok).toBe(false);
+    expect(parseBooking({ ...valid, start_local: "" }).ok).toBe(true);
+  });
+
+  it("requires start_local to be present (nullable, not optional)", () => {
+    const { start_local: _s, ...rest } = valid;
+    void _s;
+    expect(parseBooking(rest).ok).toBe(false);
   });
 
   it("rejects extra keys", () => {
@@ -111,6 +124,12 @@ describe("requestBookingTool", () => {
 
   it("requires every property", () => {
     expect([...schema.required].sort()).toEqual(Object.keys(schema.properties).sort());
+  });
+
+  it("has a nullable start_local that is required", () => {
+    expect(schema.required).toContain("start_local");
+    const p = schema.properties.start_local as { anyOf: { type: string }[] };
+    expect(p.anyOf.map((x) => x.type).sort()).toEqual(["null", "string"]);
   });
 
   it("limits service to the known list", () => {

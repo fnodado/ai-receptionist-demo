@@ -68,12 +68,17 @@ export const requestBookingTool: Anthropic.Tool = {
         type: "string",
         description: `Preferred date/time in the visitor's own words, e.g. "next Tuesday morning" (max ${LIMITS.datetimeMax} characters).`,
       },
+      start_local: {
+        anyOf: [{ type: "string" }, { type: "null" }],
+        description:
+          'The requested start as "YYYY-MM-DDTHH:MM" in clinic local time (Asia/Manila), worked out from the visitor\'s words and the current clinic time note. null if the visitor did not give a specific day AND time (e.g. "next week", "morning").',
+      },
       notes: {
         anyOf: [{ type: "string" }, { type: "null" }],
         description: `Optional short note for staff, e.g. HMO name or "first visit" (max ${LIMITS.notesMax} characters). No detailed health history. null if none.`,
       },
     },
-    required: ["name", "phone", "email", "service", "preferred_datetime", "notes"],
+    required: ["name", "phone", "email", "service", "preferred_datetime", "start_local", "notes"],
     additionalProperties: false,
   },
 };
@@ -114,6 +119,15 @@ export const bookingSchema = z
       .trim()
       .min(2, "preferred date/time is missing")
       .max(LIMITS.datetimeMax, `preferred date/time must be at most ${LIMITS.datetimeMax} characters`),
+    // Machine-readable start for the calendar hold; the visitor's words stay in preferred_datetime.
+    start_local: z.preprocess(
+      blankToNull,
+      z
+        .string()
+        .trim()
+        .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'start_local must look like "YYYY-MM-DDTHH:MM"')
+        .nullable(),
+    ),
     notes: z.preprocess(
       blankToNull,
       z.string().trim().max(LIMITS.notesMax, `notes must be at most ${LIMITS.notesMax} characters`).nullable(),

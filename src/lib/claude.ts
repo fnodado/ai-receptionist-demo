@@ -239,7 +239,10 @@ async function handleToolUse(
     console.info(JSON.stringify({ evt: "booking_submitted", tool_use_id: block.id, mode: sent.mode, reference: sent.reference }));
     return {
       result: toolResult(
-        `Request received (not yet confirmed). Reference: ${sent.reference}. The clinic will confirm the time by phone, SMS or email.`,
+        `Request received (not yet confirmed). Reference: ${sent.reference}. The clinic will confirm the time by phone, SMS or email.` +
+          (sent.calendar === "created"
+            ? " A tentative hold was placed for staff; still tell the visitor the clinic will confirm, never that the slot is reserved."
+            : ""),
       ),
       booking: { reference: sent.reference, mode: sent.mode },
     };
