@@ -5,6 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { parseBooking, requestBookingTool } from "@/lib/booking";
 import { submitBooking } from "@/lib/booking-sink";
 import type { ChatMessage } from "@/lib/limits";
+import { clinicTimeNote } from "@/lib/clock";
 import { buildSystemPrompt } from "@/lib/prompt";
 
 const MODEL = "claude-opus-5-5";
@@ -61,21 +62,35 @@ function getClient(): Anthropic {
   return client;
 }
 
-/** Run one visitor turn: Claude call + manual tool loop (max 3 model calls). */
-export async function runChat(history: ChatMessage[]): Promise<ChatResult> {
+/** Streaming updates for the browser. `replace` resets the text shown so far (after a server-side fallback). */
+export type StreamEvent = { type: "delta"; text: string } | { type: "replace"; text: string };
+
+type RunOptions = { onEvent?: (e: StreamEvent) => void; now?: Date };
+
+/** Run one visitor turn: streamed Claude call + manual tool loop (max 3 model calls). */
+export async function runChat(history: ChatMessage[], opts: RunOptions = {}): Promise<ChatResult> {
   const anthropic = getClient();
+  const emit = opts.onEvent ?? (() => {});
   const system: Anthropic.Beta.BetaTextBlockParam[] = [
     { type: "text", text: buildSystemPrompt(), cache_control: { type: "ephemeral" } },
   ];
-  // Browser history is text only; thinking from earlier requests is dropped (allowed).
-  const messages: Anthropic.Beta.BetaMessageParam[] = history.map((m) => ({ role: m.role, content: m.content }));
+  // Browser history is text only; thinking from earlier requests is dropped (allowed). The clinic time
+  // goes in a mid-conversation system message after the latest visitor message, so the cached system
+  // prompt stays byte-identical.
+  const messages: Anthropic.Beta.BetaMessageParam[] = [
+    ...history.map((m) => ({ role: m.role, content: m.content })),
+    { role: "system", content: clinicTimeNote(opts.now) },
+  ];
 
   let booking: ChatResult["booking"] = null;
+  // Visible text across all iterations of this turn, exactly as streamed to the browser.
+  let shown = "";
 
   for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
+    const before = shown;
     let response: Anthropic.Beta.BetaMessage;
     try {
-      response = await anthropic.beta.messages.create({
+      const stream = anthropic.beta.messages.stream({
         model: MODEL,
         max_tokens: MAX_TOKENS,
         betas: ["server-side-fallback-2026-07-01"],
@@ -85,11 +100,29 @@ export async function runChat(history: ChatMessage[]): Promise<ChatResult> {
         tools: [requestBookingTool],
         messages,
       });
+      for await (const event of stream) {
+        if (event.type === "content_block_start") {
+          if (event.content_block.type === "fallback") {
+            // The first model declined mid-turn; drop its partial text and let the fallback model answer.
+            shown = before;
+            emit({ type: "replace", text: shown });
+          } else if (event.content_block.type === "text" && shown.length > 0) {
+            shown += "\n\n";
+            emit({ type: "delta", text: "\n\n" });
+          }
+        } else if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+          shown += event.delta.text;
+          emit({ type: "delta", text: event.delta.text });
+        }
+      }
+      response = await stream.finalMessage();
     } catch (err) {
       throw toChatError(err);
     }
 
     logResponse(response, iteration);
+    // Authoritative text for this turn so far (streamed separators may differ slightly).
+    const visible = joinText(before, textOf(response));
 
     switch (response.stop_reason) {
       case "tool_use": {
@@ -102,36 +135,40 @@ export async function runChat(history: ChatMessage[]): Promise<ChatResult> {
           if (outcome.booking) booking = outcome.booking;
           results.push(outcome.result);
         }
-        if (results.length === 0) return { reply: textOf(response) || REPLY.loopExhausted, booking };
+        if (results.length === 0) return { reply: visible || REPLY.loopExhausted, booking };
         // All tool results go back in one user message.
         messages.push({ role: "user", content: results });
+        shown = visible;
         continue;
       }
 
       case "pause_turn":
         // Only server tools pause; we have none, but continue the turn if it happens.
         messages.push({ role: "assistant", content: response.content });
+        shown = visible;
         continue;
 
       case "refusal":
         // With fallbacks: "default" this only happens when the fallback model declined too.
         return { reply: REPLY.refusal, booking };
 
-      case "max_tokens": {
-        const text = textOf(response);
-        return { reply: text ? `${text}\n\n${REPLY.truncatedNote}` : REPLY.loopExhausted, booking };
-      }
+      case "max_tokens":
+        return { reply: visible ? joinText(visible, REPLY.truncatedNote) : REPLY.loopExhausted, booking };
 
-      default: {
+      default:
         // end_turn, stop_sequence, model_context_window_exceeded, compaction, null
-        const text = textOf(response);
-        return { reply: text || (booking ? bookingFallback(booking) : REPLY.empty), booking };
-      }
+        return { reply: visible || (booking ? bookingFallback(booking) : REPLY.empty), booking };
     }
   }
 
   console.warn(JSON.stringify({ evt: "chat_loop_exhausted", iterations: MAX_ITERATIONS, booking: booking !== null }));
-  return { reply: booking ? bookingFallback(booking) : REPLY.loopExhausted, booking };
+  return { reply: shown || (booking ? bookingFallback(booking) : REPLY.loopExhausted), booking };
+}
+
+function joinText(a: string, b: string): string {
+  if (!a) return b;
+  if (!b) return a;
+  return `${a}\n\n${b}`;
 }
 
 async function handleToolUse(
@@ -202,8 +239,11 @@ async function handleToolUse(
   }
 }
 
+/** Text blocks after the last fallback block (text before it came from a model that declined). */
 function textOf(response: Anthropic.Beta.BetaMessage): string {
+  const lastFallback = response.content.map((b) => b.type).lastIndexOf("fallback");
   return response.content
+    .slice(lastFallback + 1)
     .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
     .map((b) => b.text)
     .join("\n")

@@ -7,6 +7,9 @@ export type ChatResult =
   | { ok: false; kind: "api"; status: number; code: string; message: string }
   | { ok: false; kind: "network"; message: string };
 
+/** Called with the full text shown so far each time more of the reply arrives. */
+export type OnText = (textSoFar: string) => void;
+
 const NETWORK_MESSAGE = "Couldn't reach the server. Check your connection and try again.";
 const GENERIC_MESSAGE = "Something went wrong. Please try again.";
 
@@ -19,18 +22,99 @@ function parseBooking(v: unknown): Booking | null {
   return { reference: v.reference, mode: v.mode === "webhook" ? "webhook" : "demo" };
 }
 
-export async function sendChat(messages: ApiMessage[], signal?: AbortSignal): Promise<ChatResult> {
+function fromJson(status: number, ok: boolean, data: unknown): ChatResult {
+  if (ok && isRecord(data) && typeof data.reply === "string") {
+    return { ok: true, reply: data.reply, booking: parseBooking(data.booking) };
+  }
+  if (isRecord(data) && isRecord(data.error) && typeof data.error.message === "string") {
+    const code = typeof data.error.code === "string" ? data.error.code : "unknown";
+    return { ok: false, kind: "api", status, code, message: data.error.message };
+  }
+  return { ok: false, kind: "api", status, code: "bad_response", message: GENERIC_MESSAGE };
+}
+
+/**
+ * Apply one SSE event to the text so far. Returns the new text, or a final result for done/error events.
+ * Exported for tests.
+ */
+export function applyEvent(text: string, data: unknown): { text: string; result?: ChatResult } {
+  if (!isRecord(data)) return { text };
+  switch (data.type) {
+    case "delta":
+      return { text: typeof data.text === "string" ? text + data.text : text };
+    case "replace":
+      return { text: typeof data.text === "string" ? data.text : text };
+    case "done":
+      return {
+        text,
+        result:
+          typeof data.reply === "string"
+            ? { ok: true, reply: data.reply, booking: parseBooking(data.booking) }
+            : { ok: false, kind: "api", status: 200, code: "bad_response", message: GENERIC_MESSAGE },
+      };
+    case "error": {
+      const code = typeof data.code === "string" ? data.code : "upstream_error";
+      const message = typeof data.message === "string" ? data.message : GENERIC_MESSAGE;
+      return { text, result: { ok: false, kind: "api", status: 200, code, message } };
+    }
+    default:
+      return { text };
+  }
+}
+
+async function readStream(res: Response, onText: OnText): Promise<ChatResult> {
+  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  let text = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += value;
+    let sep: number;
+    while ((sep = buffer.indexOf("\n\n")) !== -1) {
+      const frame = buffer.slice(0, sep);
+      buffer = buffer.slice(sep + 2);
+      const line = frame.split("\n").find((l) => l.startsWith("data: "));
+      if (!line) continue;
+      let data: unknown;
+      try {
+        data = JSON.parse(line.slice(6));
+      } catch {
+        continue;
+      }
+      const next = applyEvent(text, data);
+      if (next.result) return next.result;
+      if (next.text !== text) {
+        text = next.text;
+        onText(text);
+      }
+    }
+  }
+  // Stream ended without a done event (connection dropped or function timed out).
+  return { ok: false, kind: "api", status: 200, code: "upstream_error", message: GENERIC_MESSAGE };
+}
+
+export async function sendChat(messages: ApiMessage[], signal?: AbortSignal, onText: OnText = () => {}): Promise<ChatResult> {
   let res: Response;
   try {
     res = await fetch("/api/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
       body: JSON.stringify({ messages }),
       signal,
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
     return { ok: false, kind: "network", message: NETWORK_MESSAGE };
+  }
+
+  if (res.ok && res.body && (res.headers.get("content-type") ?? "").includes("text/event-stream")) {
+    try {
+      return await readStream(res, onText);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") throw err;
+      return { ok: false, kind: "network", message: NETWORK_MESSAGE };
+    }
   }
 
   let data: unknown;
@@ -40,14 +124,5 @@ export async function sendChat(messages: ApiMessage[], signal?: AbortSignal): Pr
     // Non-JSON body (e.g. platform error page)
     return { ok: false, kind: "api", status: res.status, code: "bad_response", message: GENERIC_MESSAGE };
   }
-
-  if (res.ok && isRecord(data) && typeof data.reply === "string") {
-    return { ok: true, reply: data.reply, booking: parseBooking(data.booking) };
-  }
-
-  if (isRecord(data) && isRecord(data.error) && typeof data.error.message === "string") {
-    const code = typeof data.error.code === "string" ? data.error.code : "unknown";
-    return { ok: false, kind: "api", status: res.status, code, message: data.error.message };
-  }
-  return { ok: false, kind: "api", status: res.status, code: "bad_response", message: GENERIC_MESSAGE };
+  return fromJson(res.status, res.ok, data);
 }

@@ -44,7 +44,43 @@ describe("POST /api/chat", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(await res.json()).toEqual({ reply: "hi", booking: null });
-    expect(runChat).toHaveBeenCalledWith([{ role: "user", content: "hello" }]);
+    expect(runChat).toHaveBeenCalledWith(
+      [{ role: "user", content: "hello" }],
+      expect.objectContaining({ onEvent: expect.any(Function) }),
+    );
+  });
+
+  it("streams SSE deltas then a done event once text starts", async () => {
+    runChat.mockImplementation(async (_m: unknown, opts: { onEvent: (e: unknown) => void }) => {
+      opts.onEvent({ type: "delta", text: "Hel" });
+      await new Promise((r) => setTimeout(r, 5));
+      opts.onEvent({ type: "delta", text: "lo" });
+      return { reply: "Hello", booking: null };
+    });
+    const res = await POST(req({ messages: [{ role: "user", content: "hello" }] }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toMatch(/text\/event-stream/);
+    const events = (await res.text())
+      .split("\n\n")
+      .filter(Boolean)
+      .map((f) => JSON.parse(f.replace(/^data: /, "")));
+    expect(events).toEqual([
+      { type: "delta", text: "Hel" },
+      { type: "delta", text: "lo" },
+      { type: "done", reply: "Hello", booking: null },
+    ]);
+  });
+
+  it("an error after streaming started becomes an SSE error event", async () => {
+    runChat.mockImplementation(async (_m: unknown, opts: { onEvent: (e: unknown) => void }) => {
+      opts.onEvent({ type: "delta", text: "Hi" });
+      await new Promise((r) => setTimeout(r, 5));
+      throw new ChatError("upstream_error", "Try again", "server_error");
+    });
+    const res = await POST(req({ messages: [{ role: "user", content: "hello" }] }));
+    const body = await res.text();
+    expect(body).toContain('"type":"error"');
+    expect(body).toContain('"code":"upstream_error"');
   });
 
   it("200 passes booking through", async () => {

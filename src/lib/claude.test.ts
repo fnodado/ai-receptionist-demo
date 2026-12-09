@@ -2,7 +2,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { create, submitBooking } = vi.hoisted(() => ({ create: vi.fn(), submitBooking: vi.fn() }));
+const { create, submitBooking, fakeStream } = vi.hoisted(() => {
+  const create = vi.fn();
+  // Streams the message `create` resolves to: block starts plus one text delta per text block.
+  const fakeStream = (params: unknown) => {
+    const p: Promise<{ content: { type: string; text?: string }[] }> = create(params);
+    return {
+      async *[Symbol.asyncIterator]() {
+        const m = await p;
+        for (const [index, b] of m.content.entries()) {
+          yield { type: "content_block_start", index, content_block: b.type === "text" ? { type: "text", text: "" } : b };
+          if (b.type === "text") yield { type: "content_block_delta", index, delta: { type: "text_delta", text: b.text } };
+        }
+      },
+      finalMessage: () => p,
+    };
+  };
+  return { create, submitBooking: vi.fn(), fakeStream };
+});
 
 // Keep the real SDK (error classes, instanceof) but swap the network layer.
 vi.mock("@anthropic-ai/sdk", async () => {
@@ -11,7 +28,7 @@ vi.mock("@anthropic-ai/sdk", async () => {
   class FakeAnthropic extends Real {
     constructor() {
       super({ apiKey: "test-key" });
-      Object.defineProperty(this, "beta", { value: { messages: { create } } });
+      Object.defineProperty(this, "beta", { value: { messages: { stream: fakeStream } } });
     }
   }
   return { ...actual, default: FakeAnthropic };
@@ -199,10 +216,11 @@ describe("runChat tool loop", () => {
       .mockResolvedValueOnce(msg("end_turn", [text("ok")]));
     await runChat(history);
     const msgs = create.mock.calls[1][0].messages;
-    expect(msgs).toHaveLength(3);
+    expect(msgs).toHaveLength(4);
     expect(msgs[0]).toEqual({ role: "user", content: "hello" });
-    expect(msgs[1]).toEqual({ role: "assistant", content });
-    expect(msgs[1].content).toBe(content);
+    expect(msgs[1]).toMatchObject({ role: "system" });
+    expect(msgs[2]).toEqual({ role: "assistant", content });
+    expect(msgs[2].content).toBe(content);
   });
 });
 
@@ -222,6 +240,43 @@ describe("runChat request params", () => {
     expect(p.tools[0].name).toBe("request_booking");
     expect(p.tools[0].strict).toBe(true);
     expect(p.max_tokens).toBeGreaterThan(0);
+  });
+
+  it("adds the clinic time as a system message after the visitor's message, outside the cached prompt", async () => {
+    create.mockResolvedValueOnce(msg("end_turn", [text("hi")]));
+    await runChat(history, { now: new Date("2026-12-12T05:30:00Z") });
+    const msgs = create.mock.calls[0][0].messages;
+    expect(msgs).toHaveLength(2);
+    expect(msgs[1].role).toBe("system");
+    expect(msgs[1].content).toMatch(/Saturday, December 12, 2026/);
+    expect(msgs[1].content).toMatch(/1:30\s?PM/i);
+  });
+});
+
+describe("runChat streaming", () => {
+  it("emits text deltas and separates text blocks across tool iterations", async () => {
+    create
+      .mockResolvedValueOnce(msg("tool_use", [text("Sending now."), toolUse("tu_1", validInput)]))
+      .mockResolvedValueOnce(msg("end_turn", [text("Done, ref BDS-ABC123")]));
+    const events: unknown[] = [];
+    const r = await runChat(history, { onEvent: (e) => events.push(e) });
+    expect(events).toEqual([
+      { type: "delta", text: "Sending now." },
+      { type: "delta", text: "\n\n" },
+      { type: "delta", text: "Done, ref BDS-ABC123" },
+    ]);
+    expect(r.reply).toBe("Sending now.\n\nDone, ref BDS-ABC123");
+  });
+
+  it("drops text from before a fallback block and emits a replace", async () => {
+    create.mockResolvedValueOnce(
+      msg("end_turn", [text("Partial from first model"), { type: "fallback", to: {}, from: {} }, text("Fallback answer")]),
+    );
+    const events: unknown[] = [];
+    const r = await runChat(history, { onEvent: (e) => events.push(e) });
+    expect(events).toContainEqual({ type: "replace", text: "" });
+    expect(events.at(-1)).toEqual({ type: "delta", text: "Fallback answer" });
+    expect(r.reply).toBe("Fallback answer");
   });
 });
 

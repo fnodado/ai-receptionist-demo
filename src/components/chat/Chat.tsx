@@ -10,11 +10,13 @@ const WARN_AT = 450;
 const GREETING =
   "Hello! New patients get a **free first check-up** at Bayside Dental Studio. I can book it for you, or answer questions about services, prices and opening hours.\nMaayong adlaw! **Libre ang unang check-up** para sa bag-ong pasyente. Pwede ko ikaw i-book, o pangutan-a ko bahin sa serbisyo, presyo, ug oras.";
 
+// Real-life messages (not FAQ prompts), so visitors see the receptionist actually understand them.
 const CHIPS: { label: string; message: string }[] = [
-  { label: "Prices", message: "What are your prices?" },
-  { label: "Book a cleaning", message: "I'd like to book a cleaning." },
-  { label: "Opening hours", message: "What are your opening hours?" },
-  { label: "Bisaya example", message: "Pila ang bayad sa pa-limpyo sa ngipon?" },
+  { label: "Free check-up?", message: "Is the first check-up really free? What's the catch?" },
+  { label: "Sensitive tooth", message: "Ngol-ol akong ngipon inig inom og bugnaw. Unsa man ni?" },
+  { label: "Kids + me on Saturday", message: "Can I bring my 2 kids and me on Saturday after lunch?" },
+  { label: "After work?", message: "Pwede ba after work, mga 6:30?" },
+  { label: "Scared of dentists", message: "Honestly I'm scared of dentists 😅" },
 ];
 
 type Msg = { id: number; role: ChatRole; content: string; booking?: Booking | null };
@@ -29,6 +31,8 @@ export function Chat() {
   const [messages, setMessages] = useState<Msg[]>([greetingMsg]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  // Reply text as it streams in; null when no reply is in progress.
+  const [streaming, setStreaming] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [locked, setLocked] = useState(false);
   const nextId = useRef(1);
@@ -41,7 +45,7 @@ export function Chat() {
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [messages, loading, notice]);
+  }, [messages, loading, notice, streaming]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -50,12 +54,17 @@ export function Chat() {
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     setLoading(true);
+    setStreaming(null);
     setNotice(null);
     try {
       const apiMessages = history
         .filter((m) => m.id !== 0)
         .map((m) => ({ role: m.role, content: m.content }));
-      const result = await sendChat(apiMessages, ctrl.signal);
+      const result = await sendChat(apiMessages, ctrl.signal, (text) => {
+        if (abortRef.current === ctrl) setStreaming(text);
+      });
+      if (abortRef.current !== ctrl) return;
+      setStreaming(null);
       if (result.ok) {
         setMessages((prev) => [
           ...prev,
@@ -77,6 +86,7 @@ export function Chat() {
       }
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
+      setStreaming(null);
       setNotice({ message: "Something went wrong. Please try again.", action: "retry" });
     } finally {
       if (abortRef.current === ctrl) {
@@ -108,6 +118,7 @@ export function Chat() {
     setNotice(null);
     setLocked(false);
     setLoading(false);
+    setStreaming(null);
     inputRef.current?.focus();
   };
 
@@ -136,6 +147,7 @@ export function Chat() {
         ref={listRef}
         role="log"
         aria-live="polite"
+        aria-busy={loading}
         aria-label="Conversation"
         className="flex-1 space-y-3 overflow-y-auto bg-slate-50 px-3 py-4 sm:px-4"
       >
@@ -162,7 +174,17 @@ export function Chat() {
           </div>
         ))}
 
-        {loading && (
+        {loading && streaming && (
+          <div className="flex justify-start">
+            <div className="max-w-[85%] break-words rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900">
+              <span className="sr-only">Receptionist: </span>
+              <FormattedText text={streaming} />
+              <span aria-hidden="true" className="ml-0.5 inline-block h-3.5 w-1.5 translate-y-0.5 bg-teal-600 motion-safe:animate-pulse" />
+            </div>
+          </div>
+        )}
+
+        {loading && !streaming && (
           <div className="flex justify-start">
             <div className="flex items-center gap-1 rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-4 py-3">
               <span className="sr-only">Receptionist is typing</span>

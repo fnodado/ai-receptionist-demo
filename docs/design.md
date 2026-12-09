@@ -29,10 +29,15 @@ Request:
 ```
 - Text-only history kept by the browser. Last message must be `user`. Server never trusts it beyond text.
 
-Success `200`:
-```json
-{ "reply": "string", "booking": { "reference": "BDS-XXXX", "mode": "webhook" | "demo" } | null }
+Success `200` is a Server-Sent Events stream (`Content-Type: text/event-stream`), one JSON object per `data:` line:
 ```
+data: {"type":"delta","text":"Sure, "}          // append to the reply shown so far
+data: {"type":"replace","text":""}              // reset the shown text (server-side model fallback)
+data: {"type":"done","reply":"string","booking":{"reference":"BDS-XXXX","mode":"webhook"|"demo"}|null}
+data: {"type":"error","code":"upstream_error","message":"string"}   // failure after text started
+```
+- The server waits for the first token before switching to SSE, so failures before any text still return the JSON errors below with their status codes. `done.reply` is authoritative; the client replaces the streamed text with it.
+- If the turn finishes without streaming any text, the server answers with plain JSON `{ "reply": "string", "booking": ... | null }`; the client handles both.
 
 Errors (JSON `{ "error": { "code": string, "message": string } }`, message is friendly and safe to show):
 | Status | code | When |

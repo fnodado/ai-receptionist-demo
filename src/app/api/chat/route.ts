@@ -1,4 +1,4 @@
-import { ChatError, runChat } from "@/lib/claude";
+import { ChatError, runChat, type ChatResult, type StreamEvent } from "@/lib/claude";
 import { getClientIp, validateChatRequest } from "@/lib/limits";
 import { rateLimiter } from "@/lib/rate-limit";
 
@@ -50,15 +50,70 @@ export async function POST(request: Request): Promise<Response> {
     return errorResponse(validation.status, validation.code, validation.message);
   }
 
-  try {
-    const result = await runChat(validation.messages);
-    return Response.json(result, { headers: { "Cache-Control": "no-store" } });
-  } catch (err) {
-    if (err instanceof ChatError) {
-      return errorResponse(err.status, err.code, err.message);
-    }
-    // Unexpected (e.g. clinic data missing from the bundle). Log the type only, never content.
-    console.error(JSON.stringify({ evt: "chat_route_error", error: err instanceof Error ? err.name : typeof err }));
-    return errorResponse(502, "upstream_error", "Sorry, something went wrong. Please try again.");
-  }
+  // Stream the reply as Server-Sent Events. Wait for the first token first, so an error before any
+  // text (offline, upstream failure) still returns a normal JSON error with the right status code.
+  const encoder = new TextEncoder();
+  const sse = (data: object) => encoder.encode(`data: ${JSON.stringify(data)}\n\n`);
+  const buffered: Uint8Array[] = [];
+  let sink: ReadableStreamDefaultController<Uint8Array> | null = null;
+  let signalFirst: () => void = () => {};
+  const firstEvent = new Promise<void>((resolve) => (signalFirst = resolve));
+
+  const run = runChat(validation.messages, {
+    onEvent: (e: StreamEvent) => {
+      const chunk = sse(e);
+      if (sink) sink.enqueue(chunk);
+      else buffered.push(chunk);
+      signalFirst();
+    },
+  });
+
+  type Outcome = { kind: "streaming" } | { kind: "done"; result: ChatResult } | { kind: "error"; err: unknown };
+  const outcome: Outcome = await Promise.race([
+    firstEvent.then((): Outcome => ({ kind: "streaming" })),
+    run.then(
+      (result): Outcome => ({ kind: "done", result }),
+      (err): Outcome => ({ kind: "error", err }),
+    ),
+  ]);
+
+  if (outcome.kind === "error") return chatErrorResponse(outcome.err);
+  if (outcome.kind === "done") return Response.json(outcome.result, { headers: { "Cache-Control": "no-store" } });
+
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      sink = controller;
+      for (const chunk of buffered) controller.enqueue(chunk);
+      run.then(
+        (result) => {
+          controller.enqueue(sse({ type: "done", ...result }));
+          controller.close();
+        },
+        (err) => {
+          const e = toPublicError(err);
+          controller.enqueue(sse({ type: "error", code: e.code, message: e.message }));
+          controller.close();
+        },
+      );
+    },
+  });
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-store, no-transform",
+      "X-Accel-Buffering": "no",
+    },
+  });
+}
+
+function toPublicError(err: unknown): { status: number; code: ErrorCode; message: string } {
+  if (err instanceof ChatError) return { status: err.status, code: err.code, message: err.message };
+  // Unexpected (e.g. clinic data missing from the bundle). Log the type only, never content.
+  console.error(JSON.stringify({ evt: "chat_route_error", error: err instanceof Error ? err.name : typeof err }));
+  return { status: 502, code: "upstream_error", message: "Sorry, something went wrong. Please try again." };
+}
+
+function chatErrorResponse(err: unknown): Response {
+  const e = toPublicError(err);
+  return errorResponse(e.status, e.code, e.message);
 }
