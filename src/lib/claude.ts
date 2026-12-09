@@ -1,0 +1,274 @@
+import "server-only";
+
+import Anthropic from "@anthropic-ai/sdk";
+
+import { parseBooking, requestBookingTool } from "@/lib/booking";
+import { submitBooking } from "@/lib/booking-sink";
+import type { ChatMessage } from "@/lib/limits";
+import { buildSystemPrompt } from "@/lib/prompt";
+
+const MODEL = "claude-opus-5-5";
+const MAX_TOKENS = 2048;
+const MAX_ITERATIONS = 3;
+
+export type ChatResult = {
+  reply: string;
+  booking: { reference: string; mode: "webhook" | "demo" } | null;
+};
+
+export type ChatErrorCode = "not_configured" | "upstream_error";
+
+/** Error whose `message` is friendly and safe to show to the visitor. `reason` is for logs only. */
+export class ChatError extends Error {
+  readonly code: ChatErrorCode;
+  readonly status: 502 | 503;
+  readonly reason: string;
+
+  constructor(code: ChatErrorCode, message: string, reason: string) {
+    super(message);
+    this.name = "ChatError";
+    this.code = code;
+    this.status = code === "not_configured" ? 503 : 502;
+    this.reason = reason;
+  }
+}
+
+const REPLY = {
+  refusal:
+    "Sorry, I can't help with that here. I can answer questions about Bayside Dental Studio or help you send a booking request. For anything else, the clinic team can help at 0917-000-0000.",
+  empty:
+    "Sorry, I didn't catch that. Could you say it another way? I can help with clinic questions and booking requests.",
+  truncatedNote: "(Reply cut short. Ask me to continue if you need the rest.)",
+  loopExhausted:
+    "Sorry, I couldn't finish that just now. Please try again, or contact the clinic at 0917-000-0000 or demo@example.com.",
+} as const;
+
+let client: Anthropic | null = null;
+
+function getClient(): Anthropic {
+  // Check before constructing the client so a missing key is a clean 503, never an SDK stack trace.
+  if (!process.env.ANTHROPIC_API_KEY) {
+    throw new ChatError(
+      "not_configured",
+      "The demo assistant isn't configured right now. Please try again later.",
+      "missing_api_key",
+    );
+  }
+  client ??= new Anthropic({ maxRetries: 2, timeout: 30_000 });
+  return client;
+}
+
+/** Run one visitor turn: Claude call + manual tool loop (max 3 model calls). */
+export async function runChat(history: ChatMessage[]): Promise<ChatResult> {
+  const anthropic = getClient();
+  const system: Anthropic.Beta.BetaTextBlockParam[] = [
+    { type: "text", text: buildSystemPrompt(), cache_control: { type: "ephemeral" } },
+  ];
+  // Browser history is text only; thinking from earlier requests is dropped (allowed).
+  const messages: Anthropic.Beta.BetaMessageParam[] = history.map((m) => ({ role: m.role, content: m.content }));
+
+  let booking: ChatResult["booking"] = null;
+
+  for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
+    let response: Anthropic.Beta.BetaMessage;
+    try {
+      response = await anthropic.beta.messages.create({
+        model: MODEL,
+        max_tokens: MAX_TOKENS,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        output_config: { effort: "low" },
+        system,
+        tools: [requestBookingTool],
+        messages,
+      });
+    } catch (err) {
+      throw toChatError(err);
+    }
+
+    logResponse(response, iteration);
+
+    switch (response.stop_reason) {
+      case "tool_use": {
+        // Append the full content (thinking, fallback and tool_use blocks unchanged).
+        messages.push({ role: "assistant", content: response.content });
+        const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
+        for (const block of response.content) {
+          if (block.type !== "tool_use") continue;
+          const outcome = await handleToolUse(block, booking);
+          if (outcome.booking) booking = outcome.booking;
+          results.push(outcome.result);
+        }
+        if (results.length === 0) return { reply: textOf(response) || REPLY.loopExhausted, booking };
+        // All tool results go back in one user message.
+        messages.push({ role: "user", content: results });
+        continue;
+      }
+
+      case "pause_turn":
+        // Only server tools pause; we have none, but continue the turn if it happens.
+        messages.push({ role: "assistant", content: response.content });
+        continue;
+
+      case "refusal":
+        // With fallbacks: "default" this only happens when the fallback model declined too.
+        return { reply: REPLY.refusal, booking };
+
+      case "max_tokens": {
+        const text = textOf(response);
+        return { reply: text ? `${text}\n\n${REPLY.truncatedNote}` : REPLY.loopExhausted, booking };
+      }
+
+      default: {
+        // end_turn, stop_sequence, model_context_window_exceeded, compaction, null
+        const text = textOf(response);
+        return { reply: text || (booking ? bookingFallback(booking) : REPLY.empty), booking };
+      }
+    }
+  }
+
+  console.warn(JSON.stringify({ evt: "chat_loop_exhausted", iterations: MAX_ITERATIONS, booking: booking !== null }));
+  return { reply: booking ? bookingFallback(booking) : REPLY.loopExhausted, booking };
+}
+
+async function handleToolUse(
+  block: Anthropic.Beta.BetaToolUseBlock,
+  existing: ChatResult["booking"],
+): Promise<{ result: Anthropic.Beta.BetaToolResultBlockParam; booking: ChatResult["booking"] }> {
+  const toolResult = (content: string, isError = false): Anthropic.Beta.BetaToolResultBlockParam => ({
+    type: "tool_result",
+    tool_use_id: block.id,
+    content,
+    ...(isError ? { is_error: true } : {}),
+  });
+
+  if (block.name !== requestBookingTool.name) {
+    return { result: toolResult(`Unknown tool "${block.name}".`, true), booking: null };
+  }
+
+  if (existing) {
+    return {
+      result: toolResult(
+        `A request was already sent in this turn (reference ${existing.reference}). Do not send it again.`,
+        true,
+      ),
+      booking: null,
+    };
+  }
+
+  const parsed = parseBooking(block.input);
+  if (!parsed.ok) {
+    console.info(JSON.stringify({ evt: "booking_invalid", tool_use_id: block.id, error_count: parsed.errors.length }));
+    return {
+      result: toolResult(
+        `The booking request was NOT sent. Ask the visitor to fix these and try again: ${parsed.errors.join("; ")}`,
+        true,
+      ),
+      booking: null,
+    };
+  }
+
+  try {
+    const sent = await submitBooking(parsed.booking);
+    if (!sent.ok) {
+      console.warn(JSON.stringify({ evt: "booking_submit_failed", tool_use_id: block.id, mode: sent.mode }));
+      return {
+        result: toolResult(
+          "The booking request could not be sent right now. Apologise and give the clinic's phone number and email.",
+          true,
+        ),
+        booking: null,
+      };
+    }
+    console.info(JSON.stringify({ evt: "booking_submitted", tool_use_id: block.id, mode: sent.mode, reference: sent.reference }));
+    return {
+      result: toolResult(
+        `Request received (not yet confirmed). Reference: ${sent.reference}. The clinic will confirm the time by phone, SMS or email.`,
+      ),
+      booking: { reference: sent.reference, mode: sent.mode },
+    };
+  } catch (err) {
+    console.error(JSON.stringify({ evt: "booking_submit_error", tool_use_id: block.id, error: errorName(err) }));
+    return {
+      result: toolResult(
+        "The booking request could not be sent right now. Apologise and give the clinic's phone number and email.",
+        true,
+      ),
+      booking: null,
+    };
+  }
+}
+
+function textOf(response: Anthropic.Beta.BetaMessage): string {
+  return response.content
+    .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
+    .map((b) => b.text)
+    .join("\n")
+    .trim();
+}
+
+function bookingFallback(b: NonNullable<ChatResult["booking"]>): string {
+  return `Your request was received. Reference: ${b.reference}. The clinic will confirm the time by phone, SMS or email.`;
+}
+
+/** Ids, stop reason, usage and fallback flag only. Never message text or PII. */
+function logResponse(response: Anthropic.Beta.BetaMessage, iteration: number): void {
+  const u = response.usage;
+  const fallbackServed = u.iterations?.some((it) => it.type === "fallback_message") ?? false;
+  console.info(
+    JSON.stringify({
+      evt: "claude_response",
+      id: response.id,
+      iteration,
+      model: response.model,
+      stop_reason: response.stop_reason,
+      refusal_category: response.stop_reason === "refusal" ? (response.stop_details?.category ?? null) : undefined,
+      fallback_served: fallbackServed,
+      usage: {
+        input_tokens: u.input_tokens,
+        output_tokens: u.output_tokens,
+        cache_read_input_tokens: u.cache_read_input_tokens ?? 0,
+        cache_creation_input_tokens: u.cache_creation_input_tokens ?? 0,
+      },
+    }),
+  );
+}
+
+function errorName(err: unknown): string {
+  return err instanceof Error ? err.name : typeof err;
+}
+
+/** Map typed SDK errors (most specific first) to a ChatError with a friendly message. */
+function toChatError(err: unknown): ChatError {
+  const log = (reason: string) => {
+    const status = err instanceof Anthropic.APIError ? (err.status ?? null) : null;
+    const requestId = err instanceof Anthropic.APIError ? (err.requestID ?? null) : null;
+    console.error(JSON.stringify({ evt: "claude_error", reason, status, request_id: requestId, error: errorName(err) }));
+  };
+  const upstream = (reason: string, message: string) => {
+    log(reason);
+    return new ChatError("upstream_error", message, reason);
+  };
+
+  if (err instanceof ChatError) return err;
+  if (err instanceof Anthropic.AuthenticationError)
+    return upstream("auth", "The assistant isn't available right now. Please try again later.");
+  if (err instanceof Anthropic.PermissionDeniedError)
+    return upstream("permission_denied", "The assistant isn't available right now. Please try again later.");
+  if (err instanceof Anthropic.RateLimitError)
+    return upstream("rate_limited", "The assistant is busy right now. Please try again in a minute.");
+  if (err instanceof Anthropic.BadRequestError)
+    return upstream(
+      "bad_request",
+      "Sorry, something went wrong with that message. Please try again, or start a new chat.",
+    );
+  if (err instanceof Anthropic.InternalServerError)
+    return upstream("server_error", "The AI service is busy right now. Please try again shortly.");
+  if (err instanceof Anthropic.APIConnectionTimeoutError)
+    return upstream("timeout", "The assistant took too long to reply. Please try again.");
+  if (err instanceof Anthropic.APIConnectionError)
+    return upstream("connection", "Couldn't reach the AI service. Please check your connection and try again.");
+  if (err instanceof Anthropic.APIError)
+    return upstream("api_error", "Sorry, something went wrong. Please try again.");
+  return upstream("unknown", "Sorry, something went wrong. Please try again.");
+}
