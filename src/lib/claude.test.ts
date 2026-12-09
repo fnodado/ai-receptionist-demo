@@ -21,7 +21,7 @@ vi.mock("@/lib/prompt", () => ({ buildSystemPrompt: () => "SYSTEM PROMPT" }));
 
 import Anthropic from "@anthropic-ai/sdk";
 
-import { ChatError, runChat } from "./claude";
+import { ChatError, OFFLINE_MESSAGE, runChat } from "./claude";
 
 const history = [{ role: "user" as const, content: "hello" }];
 
@@ -236,8 +236,6 @@ describe("runChat errors", () => {
 
   const h = new Headers();
   it.each([
-    ["AuthenticationError", () => Anthropic.APIError.generate(401, {}, "bad key", h), "auth"],
-    ["PermissionDeniedError", () => Anthropic.APIError.generate(403, {}, "no", h), "permission_denied"],
     ["RateLimitError", () => Anthropic.APIError.generate(429, {}, "slow", h), "rate_limited"],
     ["BadRequestError", () => Anthropic.APIError.generate(400, {}, "bad", h), "bad_request"],
     ["InternalServerError", () => Anthropic.APIError.generate(500, {}, "oops", h), "server_error"],
@@ -250,6 +248,39 @@ describe("runChat errors", () => {
     expect(err).toBeInstanceOf(ChatError);
     expect(err).toMatchObject({ code: "upstream_error", status: 502, reason });
     expect(err.message).not.toMatch(/bad key|oops|weird/);
+  });
+
+  it.each([
+    ["AuthenticationError (revoked key)", () => Anthropic.APIError.generate(401, {}, "bad key", h), "auth"],
+    ["PermissionDeniedError", () => Anthropic.APIError.generate(403, {}, "no", h), "permission_denied"],
+    ["402 PaymentRequired", () => Anthropic.APIError.generate(402, {}, "pay", h), "billing"],
+    [
+      "400 billing_error",
+      () => Anthropic.APIError.generate(400, { type: "error", error: { type: "billing_error", message: "x" } }, "x", h),
+      "billing",
+    ],
+    [
+      "400 credit balance too low",
+      () =>
+        Anthropic.APIError.generate(
+          400,
+          { type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the API." } },
+          "Your credit balance is too low",
+          h,
+        ),
+      "billing",
+    ],
+  ])("%s -> offline (503)", async (_n, make, reason) => {
+    create.mockRejectedValueOnce(make());
+    const err = await runChat(history).catch((e) => e);
+    expect(err).toBeInstanceOf(ChatError);
+    expect(err).toMatchObject({ code: "offline", status: 503, reason, message: OFFLINE_MESSAGE });
+  });
+
+  it("missing API key shows the offline message", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    const err = await runChat(history).catch((e) => e);
+    expect(err.message).toBe(OFFLINE_MESSAGE);
   });
 
   it("logs never contain visitor text or booking PII", async () => {

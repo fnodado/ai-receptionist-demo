@@ -1,23 +1,20 @@
-# Bayside Dental Studio (demo)
-
-> DEMO / SAMPLE DATA. Bayside Dental Studio is a made-up clinic created for a portfolio demo.
-> The address, phone numbers, email, prices and policies below are fictional. No real business is represented.
+# Bayside Dental Studio
 
 A small family dental clinic in Lahug, Cebu City. General dentistry for adults and kids, plus whitening and braces consultations.
 Staff speak English, Cebuano (Bisaya) and Tagalog.
 
 ## Location
 
-- Address: Unit 2B, Bayside Arcade (fictional), 123 Sample Street, Lahug, Cebu City 6000, Philippines
+- Address: Unit 2B, Bayside Arcade, 123 Bayside Street, Lahug, Cebu City 6000, Philippines
 - Landmark: about 5 minutes' walk from Cebu IT Park, on the second floor above a pharmacy
 - Parking: 2 free customer slots in front of the building (first come, first served); pay parking is across the street
 - Accessibility: the building has an elevator
 
-## Contact (demo numbers, not real)
+## Contact
 
 - Mobile / Viber: 0917-000-0000
 - Landline: (032) 000-0000
-- Email: demo@example.com
+- Email: hello@example.com
 - Online booking requests: through this chat. The clinic confirms every request by phone, SMS or email.
 
 ## Clinic hours

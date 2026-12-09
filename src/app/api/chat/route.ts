@@ -11,6 +11,7 @@ type ErrorCode =
   | "turn_limit"
   | "rate_limited"
   | "not_configured"
+  | "offline"
   | "upstream_error";
 
 function errorResponse(status: number, code: ErrorCode, message: string, headers?: Record<string, string>): Response {

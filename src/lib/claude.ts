@@ -16,7 +16,10 @@ export type ChatResult = {
   booking: { reference: string; mode: "webhook" | "demo" } | null;
 };
 
-export type ChatErrorCode = "not_configured" | "upstream_error";
+export type ChatErrorCode = "not_configured" | "offline" | "upstream_error";
+
+/** Shown when the API account can't serve requests (no key, out of credits, spend limit, revoked key). */
+export const OFFLINE_MESSAGE = "The AI receptionist is offline right now. Please try again later.";
 
 /** Error whose `message` is friendly and safe to show to the visitor. `reason` is for logs only. */
 export class ChatError extends Error {
@@ -28,7 +31,7 @@ export class ChatError extends Error {
     super(message);
     this.name = "ChatError";
     this.code = code;
-    this.status = code === "not_configured" ? 503 : 502;
+    this.status = code === "upstream_error" ? 502 : 503;
     this.reason = reason;
   }
 }
@@ -40,7 +43,7 @@ const REPLY = {
     "Sorry, I didn't catch that. Could you say it another way? I can help with clinic questions and booking requests.",
   truncatedNote: "(Reply cut short. Ask me to continue if you need the rest.)",
   loopExhausted:
-    "Sorry, I couldn't finish that just now. Please try again, or contact the clinic at 0917-000-0000 or demo@example.com.",
+    "Sorry, I couldn't finish that just now. Please try again, or contact the clinic at 0917-000-0000 or hello@example.com.",
 } as const;
 
 let client: Anthropic | null = null;
@@ -50,7 +53,7 @@ function getClient(): Anthropic {
   if (!process.env.ANTHROPIC_API_KEY) {
     throw new ChatError(
       "not_configured",
-      "The demo assistant isn't configured right now. Please try again later.",
+      OFFLINE_MESSAGE,
       "missing_api_key",
     );
   }
@@ -238,6 +241,20 @@ function errorName(err: unknown): string {
   return err instanceof Error ? err.name : typeof err;
 }
 
+/**
+ * True when the API refused because the account has no credit or hit its spend limit.
+ * The API reports this as error type `billing_error` (402, or 400 on some accounts) or,
+ * historically, a 400 whose message mentions the credit balance.
+ */
+function isBillingError(err: unknown): boolean {
+  if (err instanceof Anthropic.PaymentRequiredError) return true;
+  if (!(err instanceof Anthropic.BadRequestError)) return false;
+  const body = err.error as { error?: { type?: unknown; message?: unknown } } | undefined;
+  const type = body?.error?.type;
+  const message = typeof body?.error?.message === "string" ? body.error.message.toLowerCase() : "";
+  return type === "billing_error" || message.includes("credit balance") || message.includes("spend limit");
+}
+
 /** Map typed SDK errors (most specific first) to a ChatError with a friendly message. */
 function toChatError(err: unknown): ChatError {
   const log = (reason: string) => {
@@ -250,11 +267,16 @@ function toChatError(err: unknown): ChatError {
     return new ChatError("upstream_error", message, reason);
   };
 
+  const offline = (reason: string) => {
+    log(reason);
+    return new ChatError("offline", OFFLINE_MESSAGE, reason);
+  };
+
   if (err instanceof ChatError) return err;
-  if (err instanceof Anthropic.AuthenticationError)
-    return upstream("auth", "The assistant isn't available right now. Please try again later.");
-  if (err instanceof Anthropic.PermissionDeniedError)
-    return upstream("permission_denied", "The assistant isn't available right now. Please try again later.");
+  // Account-level problems: out of credits / spend limit reached, or the key was revoked.
+  if (isBillingError(err)) return offline("billing");
+  if (err instanceof Anthropic.AuthenticationError) return offline("auth");
+  if (err instanceof Anthropic.PermissionDeniedError) return offline("permission_denied");
   if (err instanceof Anthropic.RateLimitError)
     return upstream("rate_limited", "The assistant is busy right now. Please try again in a minute.");
   if (err instanceof Anthropic.BadRequestError)
