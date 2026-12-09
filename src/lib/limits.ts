@@ -3,7 +3,7 @@
 export const MAX_MESSAGE_CHARS = 500;
 export const MAX_USER_TURNS = 20;
 export const MAX_HISTORY_MESSAGES = 40; // hard cap on array length
-export const MAX_ASSISTANT_CHARS = 4000;
+export const MAX_ASSISTANT_CHARS = 1500;
 export const RATE_LIMIT_PER_MINUTE = 10;
 export const RATE_LIMIT_PER_DAY = 60;
 

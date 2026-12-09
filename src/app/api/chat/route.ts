@@ -20,6 +20,9 @@ function errorResponse(status: number, code: ErrorCode, message: string, headers
   );
 }
 
+// Worst case: 3 model calls x 20 s timeout (+1 retry) is bounded by this cap on Vercel.
+export const maxDuration = 60;
+
 export async function POST(request: Request): Promise<Response> {
   // Rate limit first, before parsing, so junk or oversized requests still count against the IP.
   const limit = rateLimiter.check(getClientIp(request.headers));

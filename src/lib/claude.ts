@@ -54,7 +54,7 @@ function getClient(): Anthropic {
       "missing_api_key",
     );
   }
-  client ??= new Anthropic({ maxRetries: 2, timeout: 30_000 });
+  client ??= new Anthropic({ maxRetries: 1, timeout: 20_000 });
   return client;
 }
 

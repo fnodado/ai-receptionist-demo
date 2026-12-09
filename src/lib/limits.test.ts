@@ -41,8 +41,8 @@ describe("validateChatRequest", () => {
   });
 
   it("rejects huge assistant messages with 400", () => {
-    expect(validateChatRequest({ messages: [u("hi"), a("x".repeat(4000)), u("a")] }).ok).toBe(true);
-    expect(validateChatRequest({ messages: [u("hi"), a("x".repeat(4001)), u("a")] })).toMatchObject({
+    expect(validateChatRequest({ messages: [u("hi"), a("x".repeat(1500)), u("a")] }).ok).toBe(true);
+    expect(validateChatRequest({ messages: [u("hi"), a("x".repeat(1501)), u("a")] })).toMatchObject({
       ok: false, status: 400, code: "invalid_request",
     });
   });
