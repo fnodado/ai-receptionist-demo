@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Bayside Dental Studio · AI receptionist demo",
+  title: "Bayside Dental Studio Â· AI receptionist demo",
   description:
     "Portfolio demo of an AI dental-clinic receptionist: answers questions about services, prices and hours (English and Bisaya) and takes booking requests. Sample data only.",
 };
