@@ -1,6 +1,8 @@
 // Pure module (no server-only): validation, normalising, dedupe and row building. Importable from Vitest.
 import { z } from "zod";
 
+import { formatSlotReadable } from "@/lib/calendar";
+
 export const CONSENT_VERSION = "v1";
 export const CONSENT_TEXT =
   "I agree that Bayside Dental Studio may use my name, mobile number and email to confirm my free check-up and contact me about my visit.";
@@ -45,7 +47,8 @@ export const freeCheckupSchema = z.object({
     return m ?? "";
   }),
   email: z.string().trim().max(120).pipe(z.email("Please enter a valid email address.")).transform(normalizeEmail),
-  preferredDatetime: text(2, 100),
+  /** Manila local "YYYY-MM-DDTHH:MM". Hours, lunch, lead time and calendar are checked in the service. */
+  slot: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Please pick a day and an open time slot."),
   note: z.string().trim().max(200).optional().default(""),
   privacyConsent: z.literal(true, { error: "Please tick the privacy consent box so the clinic can contact you." }),
   marketingOptIn: z.boolean().optional().default(false),
@@ -100,7 +103,7 @@ export function buildRow(form: FreeCheckupForm, reference: string, sameName: boo
     form.fullName,
     form.mobile,
     form.email,
-    form.preferredDatetime,
+    formatSlotReadable(form.slot),
     form.note,
     `Yes (${CONSENT_VERSION}, ${at})`,
     form.marketingOptIn ? "Yes" : "No",

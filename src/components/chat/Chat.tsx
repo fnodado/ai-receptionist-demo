@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { sendChat, type Booking, type ChatRole } from "./api";
-import { EMPTY_FREE_CHECKUP, FreeCheckupForm, type FreeCheckupInput } from "./FreeCheckupForm";
+import { EMPTY_FREE_CHECKUP, FreeCheckupForm, toPayload, type FreeCheckupInput } from "./FreeCheckupForm";
 import { FormattedText } from "./FormattedText";
 
 const MAX_CHARS = 500;
@@ -76,7 +76,7 @@ export function Chat() {
         (text) => {
           if (abortRef.current === ctrl) setStreaming(text);
         },
-        form ? { endpoint: "/api/free-checkup", body: { form } } : undefined,
+        form ? { endpoint: "/api/free-checkup", body: { form: toPayload(form) } } : undefined,
       );
       if (abortRef.current !== ctrl) return;
       setStreaming(null);
@@ -107,6 +107,8 @@ export function Chat() {
         setMessages(history.slice(0, -1));
         setOpenFormId(formMsgIdRef.current);
         setFormError(result.message);
+        // Slot taken: keep the other fields and the day, clear the slot; the reopened form reloads that day's times.
+        if (result.code === "slot_taken") setFormDraft((d) => ({ ...d, slot: "" }));
       } else {
         // Rejected message: drop it from history and give the text back to the visitor.
         const last = history[history.length - 1];

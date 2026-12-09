@@ -2,13 +2,14 @@ import "server-only";
 
 import { ChatError, runChat, type ChatResult, type StreamEvent } from "@/lib/claude";
 import { getClientIp, type ChatMessage } from "@/lib/limits";
-import { rateLimiter } from "@/lib/rate-limit";
+import { availabilityRateLimiter, rateLimiter } from "@/lib/rate-limit";
 
 export type ErrorCode =
   | "invalid_request"
   | "message_too_long"
   | "turn_limit"
   | "rate_limited"
+  | "slot_taken"
   | "not_configured"
   | "offline"
   | "upstream_error";
@@ -21,8 +22,10 @@ export function errorResponse(status: number, code: ErrorCode, message: string, 
 }
 
 /** Per-IP rate limit; returns a 429 response when over the limit, else null. */
-export function rateLimited(request: Request): Response | null {
-  const limit = rateLimiter.check(getClientIp(request.headers));
+export { availabilityRateLimiter };
+
+export function rateLimited(request: Request, limiter = rateLimiter): Response | null {
+  const limit = limiter.check(getClientIp(request.headers));
   if (limit.allowed) return null;
   return errorResponse(
     429,

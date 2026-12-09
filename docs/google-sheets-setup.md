@@ -47,3 +47,7 @@ Never prefix them with `NEXT_PUBLIC_`.
 - Values are written as plain text (`RAW`), so nothing a visitor types can run as a formula.
 - Privacy consent is required and stored as `Yes (v1, <time>)`; marketing opt-in is optional.
 - No contact details are written to server logs (only the reference and outcome).
+
+## Preferred date/time column
+
+The form now uses a date picker and 30-minute slots. The column holds a readable clinic-time string such as `Mon 14 Dec 2026, 10:00 AM`. Each sign-up also creates an unconfirmed hold on the booking calendar (see [google-calendar-setup.md](google-calendar-setup.md)); a taken slot is rejected before anything is saved.

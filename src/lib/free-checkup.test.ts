@@ -6,7 +6,7 @@ const valid = {
   fullName: "  Maria   Santos ",
   mobile: "+63 917-123-4567",
   email: " Maria@Example.com ",
-  preferredDatetime: "Saturday morning",
+  slot: "2026-12-14T10:00",
   note: "",
   privacyConsent: true,
   marketingOptIn: false,
@@ -48,7 +48,9 @@ describe("parseFreeCheckup", () => {
     ["fullName", ""],
     ["mobile", "12"],
     ["email", "not-an-email"],
-    ["preferredDatetime", ""],
+    ["slot", ""],
+    ["slot", "Saturday morning"],
+    ["slot", "2026-12-14 10:00"],
   ])("rejects bad %s", (field, value) => {
     expect(parseFreeCheckup({ ...valid, [field]: value }).ok).toBe(false);
   });
@@ -82,6 +84,7 @@ describe("buildRow", () => {
     expect(r).toHaveLength(SHEET_HEADERS.length);
     expect(r[0]).toBe("2026-12-12 13:30");
     expect(r[1]).toBe("BDS-ABC123");
+    expect(r[5]).toBe("Mon 14 Dec 2026, 10:00 AM");
     expect(r[7]).toBe("Yes (v1, 2026-12-12 13:30)");
     expect(r[8]).toBe("Yes");
     expect(r[9]).toMatch(/check/);

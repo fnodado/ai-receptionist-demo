@@ -20,7 +20,7 @@ const form = {
   fullName: "Maria Santos",
   mobile: "0917 123 4567",
   email: "maria@example.com",
-  preferredDatetime: "Saturday morning",
+  slot: "2026-12-14T10:00",
   privacyConsent: true,
   marketingOptIn: true,
 };
@@ -47,6 +47,22 @@ describe("POST /api/free-checkup", () => {
     submitFreeCheckup.mockResolvedValue({ status: "already_claimed" });
     await POST(req({ messages, form }));
     expect(streamChat).toHaveBeenCalledWith(messages, { notes: ["note:already_claimed"] });
+  });
+
+  it("slot taken: 409 with the contract body, no streaming", async () => {
+    submitFreeCheckup.mockResolvedValue({ status: "slot_taken" });
+    const res = await POST(req({ messages, form }));
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      error: { code: "slot_taken", message: "Sorry, that time was just taken. Please pick another time." },
+    });
+    expect(streamChat).not.toHaveBeenCalled();
+  });
+
+  it("rejects the old free-text field", async () => {
+    const res = await POST(req({ messages, form: { ...form, slot: undefined, preferredDatetime: "Saturday morning" } }));
+    expect(res.status).toBe(400);
+    expect(submitFreeCheckup).not.toHaveBeenCalled();
   });
 
   it("without consent: 400, nothing saved", async () => {

@@ -136,6 +136,22 @@ describe("runChat tool loop", () => {
     expect(content).toContain("clinic will confirm");
   });
 
+  it("taken time: tool_result says nothing was sent, no booking returned", async () => {
+    submitBooking.mockResolvedValue({ ok: false, mode: "demo", reference: "BDS-X", calendar: "skipped", reason: "slot_taken" });
+    create
+      .mockResolvedValueOnce(msg("tool_use", [toolUse("tu_1", validInput)]))
+      .mockResolvedValueOnce(msg("end_turn", [text("That time is taken, another time?")]));
+    const r = await runChat(history);
+    expect(r.booking).toBeNull();
+    expect(r.reply).not.toMatch(/received|reference/i);
+    const msgs = create.mock.calls[1][0].messages;
+    const result = msgs[msgs.length - 1].content[0];
+    expect(result.is_error).toBe(true);
+    expect(result.content).toContain("That time is already booked. Nothing was sent.");
+    expect(result.content).toContain("do not say by whom");
+    expect(result.content).toContain("call request_booking again");
+  });
+
   it("uses the booking fallback text when the model ends with no text", async () => {
     create
       .mockResolvedValueOnce(msg("tool_use", [toolUse("tu_1", validInput)]))

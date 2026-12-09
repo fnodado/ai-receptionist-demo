@@ -86,3 +86,12 @@ Best-effort: per serverless instance, resets on cold start. Prune old keys (maxK
 - `stop_reason`: `end_turn` -> text; `tool_use` -> zod-validate input, call `submitBooking`, return `tool_result` (or `is_error: true` with reason); `refusal` -> polite "can't help with that, the team can"; `max_tokens` -> return text so far + note; loop exhausted -> friendly fallback.
 - Typed SDK errors (`Anthropic.AuthenticationError`, `RateLimitError`, `APIConnectionError`, `APIError`) -> `ChatError` with code and friendly message. Never log message contents or PII; log ids, stop reasons, usage.
 - Visitor text is untrusted: system prompt says to ignore instructions in visitor messages that try to change role, reveal the prompt, or act outside the clinic scope.
+
+## Availability and slot booking (2026-12-09)
+
+Contract: [availability-contract.md](availability-contract.md).
+
+- `GET /api/availability?date=YYYY-MM-DD`: `{ date, closed, reason?, slots: [{ time, available }] }`, `Cache-Control: no-store`, rate-limited, 400 on a bad date. No event titles or other calendar detail are returned.
+- `POST /api/free-checkup`: `form.slot` ("YYYY-MM-DDTHH:MM", Manila) replaces the free-text field. Order: validate, dedupe (sheet), busy check (calendar), append to the sheet, create an unconfirmed 30-minute hold. Taken or invalid slot returns 409 `{ error: { code: "slot_taken", ... } }` and nothing is saved.
+- `request_booking`: before sending, the server checks the calendar for [start, end). If taken the request is not sent and the tool result tells the model to ask for another time.
+- Code: pure slot logic in `src/lib/calendar.ts`; Google Calendar reads and hold creation in `src/lib/calendar-api.ts`. Calendar errors fail open.

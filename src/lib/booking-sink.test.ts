@@ -175,7 +175,7 @@ describe("submitBooking calendar hold", () => {
     expect(body.attendees).toBeUndefined();
     expect(body.start.timeZone).toBe("Asia/Manila");
     expect(body.summary).toContain("REQUEST (unconfirmed)");
-    const webhook = JSON.parse(f.mock.calls.find((c) => c[0] !== CAL_URL)![1].body);
+    const webhook = JSON.parse(f.mock.calls.find((c) => c[0] === "https://n8n.example.com/webhook/x")![1].body);
     expect(webhook.start_local).toBe(start_local);
     expect(logs.join("\n")).toContain(`[calendar] hold created ref=${r.reference}`);
     expectNoPii();
@@ -232,5 +232,68 @@ describe("submitBooking calendar hold", () => {
     expect(r).toMatchObject({ ok: false, mode: "webhook", calendar: "skipped" });
     const calls = (fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls;
     expect(calls.some((c) => c[0] === CAL_URL)).toBe(false);
+  });
+
+  describe("busy check", () => {
+    const LIST_PREFIX = "https://www.googleapis.com/calendar/v3/calendars/clinic%40group.calendar.google.com/events?timeMin=";
+
+    // Fetch fake: list calls return `items`, webhook 200, hold POST 200.
+    function fakeFetch(items: unknown, listStatus = 200) {
+      return vi.fn(async (url: string, init?: { method?: string }) => {
+        if (url.startsWith(LIST_PREFIX)) return new Response(JSON.stringify({ items }), { status: listStatus });
+        void init;
+        return new Response("{}", { status: 200 });
+      });
+    }
+    const posts = (f: ReturnType<typeof fakeFetch>) => f.mock.calls.filter((c) => c[1]?.method === "POST");
+
+    it("taken time: nothing sent, no hold, reason slot_taken", async () => {
+      enableCalendar();
+      const start_local = futureStart();
+      const day = start_local.slice(0, 10);
+      const f = fakeFetch([{ start: { dateTime: `${day}T09:45:00+08:00` }, end: { dateTime: `${day}T10:15:00+08:00` }, summary: "Secret Patient" }]);
+      vi.stubGlobal("fetch", f);
+      const r = await submitBooking({ ...booking, service: "Cleaning", start_local });
+      expect(r).toMatchObject({ ok: false, reason: "slot_taken" });
+      expect(posts(f)).toHaveLength(0);
+      expectNoPii();
+    });
+
+    it("event ending exactly at the start is not a conflict", async () => {
+      enableCalendar();
+      const start_local = futureStart();
+      const day = start_local.slice(0, 10);
+      const f = fakeFetch([{ start: { dateTime: `${day}T09:00:00+08:00` }, end: { dateTime: `${day}T10:00:00+08:00` } }]);
+      vi.stubGlobal("fetch", f);
+      const r = await submitBooking({ ...booking, service: "Cleaning", start_local });
+      expect(r).toMatchObject({ ok: true, calendar: "created" });
+      expect(posts(f)).toHaveLength(2);
+    });
+
+    it("cancelled and transparent events are ignored", async () => {
+      enableCalendar();
+      const start_local = futureStart();
+      const day = start_local.slice(0, 10);
+      const ev = { start: { dateTime: `${day}T10:00:00+08:00` }, end: { dateTime: `${day}T11:00:00+08:00` } };
+      vi.stubGlobal("fetch", fakeFetch([{ ...ev, status: "cancelled" }, { ...ev, transparency: "transparent" }]));
+      expect(await submitBooking({ ...booking, start_local })).toMatchObject({ ok: true });
+    });
+
+    it("fails open (and logs a reason) when the lookup fails", async () => {
+      enableCalendar();
+      const f = fakeFetch([], 500);
+      vi.stubGlobal("fetch", f);
+      const r = await submitBooking({ ...booking, start_local: futureStart() });
+      expect(r).toMatchObject({ ok: true });
+      expect(logs.join("\n")).toContain("[calendar] busy lookup failed reason=status_500");
+      expectNoPii();
+    });
+
+    it("no lookup when the calendar is off", async () => {
+      const f = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+      vi.stubGlobal("fetch", f);
+      await submitBooking({ ...booking, start_local: futureStart() });
+      expect(f).not.toHaveBeenCalled();
+    });
   });
 });

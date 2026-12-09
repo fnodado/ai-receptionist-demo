@@ -13,7 +13,7 @@ A web chat receptionist for a **made-up** dental clinic in Cebu. It answers ques
 ## What it shows
 
 - **Answers from the business's own data**: services, PHP prices, hours, location, FAQs and policies live in [`src/data/clinic.md`](src/data/clinic.md) and go into a prompt-cached system prompt. Unknown or medical-advice questions are passed to the team; it never invents prices or diagnoses.
-- **Tool use**: a `request_booking` tool (`strict: true`) collects name, phone or email, service, preferred time and notes. The server validates it again with zod before anything is sent.
+- **Tool use**: a `request_booking` tool (`strict: true`) collects name, phone or email, service, preferred time and notes. The server validates it again with zod before anything is sent. When the clinic calendar is connected, a time that is already taken is refused (the bot asks for another time), and the free check-up form offers only open 30-minute slots via `GET /api/availability`.
 - **Automation**: bookings go to an n8n webhook ([`automations/booking-webhook.json`](automations/booking-webhook.json)) that appends a Google Sheets row and sends a Telegram alert. Without a webhook the app runs in demo mode.
 - **Safety**: urgent symptoms (severe pain, swelling, bleeding, trauma) get "call the clinic or go to the ER now"; visitor text is treated as untrusted (prompt-injection rules in the system prompt, server-side validation, no HTML rendering of model output); server-side refusal fallback.
 - **LLM API error handling**: typed SDK errors map to friendly messages; `refusal` and `max_tokens` stop reasons are handled; the tool loop is capped at 3 model calls per message.

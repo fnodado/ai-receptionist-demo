@@ -31,6 +31,9 @@ export async function POST(request: Request): Promise<Response> {
   if (!validation.ok) return errorResponse(validation.status, validation.code, validation.message);
 
   const outcome = await submitFreeCheckup(parsed.form);
+  if (outcome.status === "slot_taken") {
+    return errorResponse(409, "slot_taken", "Sorry, that time was just taken. Please pick another time.");
+  }
   const response = await streamChat(validation.messages, { notes: [outcomeNote(outcome, parsed.form)] });
   return response;
 }

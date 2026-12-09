@@ -226,6 +226,16 @@ async function handleToolUse(
 
   try {
     const sent = await submitBooking(parsed.booking);
+    if (!sent.ok && sent.reason === "slot_taken") {
+      console.info(JSON.stringify({ evt: "booking_slot_taken", tool_use_id: block.id }));
+      return {
+        result: toolResult(
+          "That time is already booked. Nothing was sent. Tell the visitor kindly that this time is taken (do not say by whom) and ask for another day or time; then call request_booking again with the new time.",
+          true,
+        ),
+        booking: null,
+      };
+    }
     if (!sent.ok) {
       console.warn(JSON.stringify({ evt: "booking_submit_failed", tool_use_id: block.id, mode: sent.mode }));
       return {

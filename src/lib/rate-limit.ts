@@ -72,3 +72,6 @@ export const rateLimiter = createRateLimiter({
   perMinute: RATE_LIMIT_PER_MINUTE,
   perDay: RATE_LIMIT_PER_DAY,
 });
+
+/** Separate, roomier bucket for slot lookups so browsing dates never eats the chat budget. */
+export const availabilityRateLimiter = createRateLimiter({ perMinute: 30, perDay: 300 });
