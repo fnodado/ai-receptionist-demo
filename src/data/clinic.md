@@ -1,7 +1,7 @@
 # Bayside Dental Studio
 
 A small family dental clinic in Lahug, Cebu City. General dentistry for adults and kids, plus whitening and braces consultations.
-Staff speak English, Cebuano (Bisaya) and Tagalog.
+This chat answers in any language the patient writes in (for example English, Bisaya, Tagalog, Ilocano, Hiligaynon, Korean, Mandarin, Japanese, German). At the clinic itself, staff speak English, Cebuano (Bisaya) and Tagalog.
 
 ## Location
 
