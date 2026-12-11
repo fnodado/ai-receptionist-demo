@@ -61,7 +61,7 @@ describe("endsWithQuestion", () => {
     ["Anything else? 😊", true],
     ['Pwede ba ang Sabado?"', true],
     ["(Is that okay?)", true],
-    ["Your request was received. Reference: BDS-ABC123.", false],
+    ["Your request was received. Reference: SDC-ABC123.", false],
     ["See you soon!", false],
   ])("%s -> %s", (text, expected) => {
     expect(endsWithQuestion(text)).toBe(expected);
@@ -78,7 +78,7 @@ describe("guessLanguage", () => {
 
 describe("smallTalkReply", () => {
   it("answers a thanks after a statement, in the matched language", () => {
-    const r = smallTalkReply([u("book me"), a("Your request was received. Reference: BDS-ABC123."), u("salamat kaayo")]);
+    const r = smallTalkReply([u("book me"), a("Your request was received. Reference: SDC-ABC123."), u("salamat kaayo")]);
     expect(r?.language).toBe("ceb");
     expect(r?.reply).toMatch(/Walay sapayan|Way problema/);
   });

@@ -19,7 +19,7 @@ const form = () => {
 };
 
 // Sheet row: [received, ref, name, mobile, email, ...]
-const row = (name: string, mobile: string, email: string) => ["2026-12-01 10:00", "BDS-X", name, mobile, email];
+const row = (name: string, mobile: string, email: string) => ["2026-12-01 10:00", "SDC-X", name, mobile, email];
 
 describe("normalizeMobile", () => {
   it.each([
@@ -80,10 +80,10 @@ describe("findMatch (same mobile OR same email blocks; same name only flags)", (
 
 describe("buildRow", () => {
   it("matches the header columns and records consent with Manila time", () => {
-    const r = buildRow({ ...form(), marketingOptIn: true }, "BDS-ABC123", true, new Date("2026-12-12T05:30:00Z"));
+    const r = buildRow({ ...form(), marketingOptIn: true }, "SDC-ABC123", true, new Date("2026-12-12T05:30:00Z"));
     expect(r).toHaveLength(SHEET_HEADERS.length);
     expect(r[0]).toBe("2026-12-12 13:30");
-    expect(r[1]).toBe("BDS-ABC123");
+    expect(r[1]).toBe("SDC-ABC123");
     expect(r[5]).toBe("Mon 14 Dec 2026, 10:00 AM");
     expect(r[7]).toBe("Yes (v1, 2026-12-12 13:30)");
     expect(r[8]).toBe("Yes");

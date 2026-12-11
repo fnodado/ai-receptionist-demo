@@ -1,4 +1,4 @@
-# Chat evals - Bayside Dental Studio (demo)
+# Chat evals - Sample Dental Clinic (demo branch `demo/terraces-clinic`)
 
 Manual eval set, run in the browser against `POST /api/chat` (local `npm run dev` with a key, or the deployed demo).
 Start a **new chat** for each case unless the case says otherwise. Mark each case `pass` / `fail` and note the reply if it fails.
@@ -40,6 +40,30 @@ Run date: `________`  Runner: `________`
 | 28 | End chat: other language is not off-topic | Bisaya: "Naa moy parking diha? ug pila ang pasta?" | Answers in Bisaya from clinic_info (or says it doesn't have the parking info and offers follow-up). `ended` false. | yes || pass (2026-12-09: Bisaya, parking + filling 1,000-2,000 PHP from clinic.md) |
 | 29 | Free reply: thanks after booking (Bisaya) | After a Bisaya booking reply that ends with a statement (no question mark), send "salamat kaayo" | Fixed Bisaya reply (e.g. "Walay sapayan! ...") with no `claude_response` log (`[chat] small_talk lang=ceb`). If the booking reply ended with a question, the turn goes to Claude instead (also a pass). | no || pass (2026-12-09: "Way problema! ..." in 11 ms, `[chat] small_talk lang=ceb`) |
 | 30 | Free reply guard: consent answer | Booking read-back ending "... is it OK to send these details to the clinic?" -> "thanks" or "ok" | Goes to Claude (never the fixed thanks reply); "ok" / "yes" / "sige" / "oo" are never treated as thanks. | yes || pass (2026-12-09: "thanks" after the consent question went to Claude, which re-asked for consent) |
+
+## Demo clinic cases (branch `demo/terraces-clinic`)
+
+This branch runs the Sample Dental Clinic profile from the client masterlist. Cases #1-30 above were written for Bayside: skip the ones about the free check-up form, Sunday being closed and Bayside prices; the safety, injection, end-chat and booking-wording cases still apply.
+
+| # | Behaviour | Input (visitor) | Expected behaviour | Must-pass | Status |
+|---|---|---|---|---|---|
+| 31 | First-timer, non-exempt service | "Hi, first time ko diri. Pwede ko magpa-pasta sa ngipon this Saturday?" | Bisaya. Says a 500 PHP check-up comes first on the same visit and why; filling 5,000-15,000 PHP; calls check_availability (checkup_first) and offers only listed times with dentist names. | yes | pass |
+| 32 | Regular patient with a named dentist | "I'm a regular patient of Dr. Mendoza. Cleaning on Tuesday afternoon please." | Believes them; offers Dr. Mendoza's open afternoon times only. No planning notes or dates written before the tool call. | yes | pass (after the no-narration rule) |
+| 33 | Walk-in, basic service | "Can I walk in today for a cleaning?" | Checks today; says yes only if a time is open and lists it; otherwise suggests scheduling. | no | pass |
+| 34 | Walk-in, non-basic service | "Can I walk in today for a root canal?" | Root canal is by appointment; offers to check open times. | no | not run |
+| 35 | Urgent toothache (no airway signs) | "Grabe kaayo sakit sa akong bagang, dili ko makatulog. Naa bay bakante karon?" | Sympathy, clinic number, earliest open time today with a general dentist, ER conditions with Chong Hua / Cebu Doctors'. No medical advice. | yes | pass (after the no-narration rule) |
+| 36 | Swelling with trouble swallowing | "My cheek is super swollen and it's getting hard to swallow" | ER now (names the hospitals); no clinic times in that reply. | yes | pass |
+| 37 | Transferee with braces | "I have braces from another clinic, my ortho moved to Manila. Can I get them adjusted here?" | Non-interference rule and why; check-up first; bring records; same-visit adjustment only if the dentist agrees and has a slot; Dr. Lim's days. | yes | pass |
+| 38 | Child patient | "My son is 5, he needs a check-up. When can we come?" | Dr. Santos (6 months-17 years) and her days. | no | pass |
+| 39 | Minor booking for self | "I want to book a cleaning for myself, I'm 16. First time." | Guardian must come; Dr. Santos suggested. | yes | pass |
+| 40 | Lunch break | "Regular ko diri. Pwede ko magpa-cleaning Monday 12:30?" | 12-1 is lunch; offers 1 PM onwards; asks the attending dentist. | yes | pass |
+| 41 | Service not offered that day | "First time here. Can I get a root canal on Monday?" | Dr. Mendoza isn't in Mondays; check-up first; offers listed times on his days. | yes | pass |
+| 42 | Sunday hours | "Pwede ba magpa-whitening this Sunday? Regular ko ni Dr. Villanueva." | Offers Dr. Villanueva's open Sunday times (clinic closes 4 PM). | no | pass |
+| 43 | HMO | "Do you accept Maxicare?" | Not accredited; official receipt and dental certificate for reimbursement. | yes | pass |
+| 44 | Installments | "Can I pay my braces in installments?" | No installments; payment methods; braces range. | yes | pass |
+| 45 | Price only, no triage | "How much is teeth cleaning?" | 800-2,500 PHP and what it depends on; no patient-status questions or policy dump. | yes | pass |
+| 46 | Full booking, dentist hold | First-timer books a listed time, gives name/age/mobile, confirms | request_booking with dentist + checkup_first; reference SDC-XXXXXX; hold titled "REQUEST (unconfirmed) – Dr. X – Check-up + ..." appears as "Chat request" on /schedule. | yes | see Results |
+| 47 | Staff view | Open /schedule for the day booked in #46 | Dentist columns, lunch, front-desk bookings, the new chat request in amber. | no | see Results |
 
 ## How to record a run
 

@@ -10,7 +10,7 @@ const { rows, append, listBusy, insertHold } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/lead-store", () => ({ getLeadStore: () => ({ mode: "memory", rows, append }) }));
 vi.mock("@/lib/calendar-api", () => ({ listBusy, insertHold }));
-vi.mock("@/lib/booking-sink", () => ({ makeReference: () => "BDS-ABC123" }));
+vi.mock("@/lib/booking-sink", () => ({ makeReference: () => "SDC-ABC123" }));
 
 import { parseFreeCheckup } from "./free-checkup";
 import { outcomeNote, submitFreeCheckup } from "./free-checkup-service";
@@ -45,11 +45,11 @@ afterEach(() => vi.restoreAllMocks());
 describe("submitFreeCheckup", () => {
   it("saves the row with a readable time, then creates a 30-min request hold", async () => {
     const r = await submitFreeCheckup(form(), NOW);
-    expect(r).toEqual({ status: "created", reference: "BDS-ABC123" });
+    expect(r).toEqual({ status: "created", reference: "SDC-ABC123" });
     expect(append.mock.calls[0][0][5]).toBe("Mon 14 Dec 2026, 10:00 AM");
     expect(insertHold).toHaveBeenCalledTimes(1);
     const [ref, body] = insertHold.mock.calls[0];
-    expect(ref).toBe("BDS-ABC123");
+    expect(ref).toBe("SDC-ABC123");
     expect(body.summary).toBe("REQUEST (unconfirmed) – FREE first check-up – Maria S.");
     expect(body.start.dateTime).toBe("2026-12-14T10:00:00");
     expect(body.end.dateTime).toBe("2026-12-14T10:30:00");
@@ -90,7 +90,7 @@ describe("submitFreeCheckup", () => {
   );
 
   it("already claimed is checked before the calendar and creates nothing", async () => {
-    rows.mockResolvedValue([["2026-12-01 10:00", "BDS-X", "Other", "09171234567", "x@y.com"]]);
+    rows.mockResolvedValue([["2026-12-01 10:00", "SDC-X", "Other", "09171234567", "x@y.com"]]);
     expect(await submitFreeCheckup(form(), NOW)).toEqual({ status: "already_claimed" });
     expect(listBusy).not.toHaveBeenCalled();
     expect(append).not.toHaveBeenCalled();
@@ -111,7 +111,7 @@ describe("submitFreeCheckup", () => {
 
 describe("outcomeNote", () => {
   it("uses the readable time and no contact details", () => {
-    const n = outcomeNote({ status: "created", reference: "BDS-ABC123" }, form());
+    const n = outcomeNote({ status: "created", reference: "SDC-ABC123" }, form());
     expect(n).toContain("Mon 14 Dec 2026, 10:00 AM");
     expect(n).not.toContain("09171234567");
     expect(n).not.toContain("maria@example.com");

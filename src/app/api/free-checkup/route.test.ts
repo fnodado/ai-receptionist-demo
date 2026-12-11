@@ -36,7 +36,7 @@ beforeEach(() => {
 
 describe("POST /api/free-checkup", () => {
   it("saves a valid form and streams the reply with the outcome note", async () => {
-    submitFreeCheckup.mockResolvedValue({ status: "created", reference: "BDS-ABC123" });
+    submitFreeCheckup.mockResolvedValue({ status: "created", reference: "SDC-ABC123" });
     const res = await POST(req({ messages, form }));
     expect(res.status).toBe(200);
     expect(submitFreeCheckup).toHaveBeenCalledWith(expect.objectContaining({ mobile: "09171234567", privacyConsent: true }));

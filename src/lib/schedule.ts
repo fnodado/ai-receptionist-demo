@@ -281,3 +281,51 @@ export function availabilityText(r: AvailabilityResult, service: string): string
     "Only offer times from this list. These are live clinic times; staff still confirm every request.",
   ].join("\n");
 }
+
+// --- Staff view ---------------------------------------------------------------------------------
+export type CellKind = "off" | "lunch" | "open" | "clinic" | "chat" | "blocked";
+export type BoardColumn = { dentist: string; role: string; duty: string; cells: CellKind[] };
+export type Board = { date: string; weekday: string; times: string[]; columns: BoardColumn[] };
+
+const BOARD_START = H(9);
+const BOARD_END = H(18);
+
+/** One day's front-desk board: every dentist on duty, in 30-minute cells from 09:00 to 18:00. */
+export function dayBoard(date: string, events: CalendarEvent[]): Board | null {
+  const p = parseDateOnly(date);
+  if (!p) return null;
+  const weekdayNum = new Date(Date.UTC(p.y, p.mo - 1, p.d)).getUTCDay();
+  const times: string[] = [];
+  for (let t = BOARD_START; t < BOARD_END; t += SLOT_MINUTES) times.push(hhmm(t));
+  const toMs = (min: number) => manilaInstantMs(p.y, p.mo, p.d, Math.floor(min / 60), min % 60);
+
+  const columns = DENTISTS.filter((d) => d.duty[weekdayNum]).map((d) => {
+    const duty = d.duty[weekdayNum]!;
+    const clinic = clinicAppointments(d, date);
+    const mine = eventsFor(d, events);
+    const cells = times.map((_, i): CellKind => {
+      const t = BOARD_START + i * SLOT_MINUTES;
+      if (t < duty.start || t >= duty.end) return "off";
+      if (t >= LUNCH.start && t < LUNCH.end) return "lunch";
+      const s = toMs(t);
+      const e = toMs(t + SLOT_MINUTES);
+      const hit = mine.find((ev) => s < ev.endMs && e > ev.startMs) as CalendarEvent | undefined;
+      if (hit) return hit.dentist ? "chat" : "blocked";
+      if (clinic.some((a) => t < a.end && t + SLOT_MINUTES > a.start)) return "clinic";
+      return "open";
+    });
+    return { dentist: d.name, role: d.role, duty: `${hhmm(duty.start)}-${hhmm(duty.end)}`, cells };
+  });
+  return { date, weekday: WEEKDAYS[weekdayNum], times, columns };
+}
+
+/** Today's date in clinic time, YYYY-MM-DD. */
+export function clinicToday(now: Date): string {
+  return new Date(now.getTime() + 8 * 60 * 60_000).toISOString().slice(0, 10);
+}
+
+/** YYYY-MM-DD shifted by whole days. */
+export function shiftDate(date: string, days: number): string {
+  const p = parseDateOnly(date)!;
+  return new Date(Date.UTC(p.y, p.mo - 1, p.d + days)).toISOString().slice(0, 10);
+}

@@ -56,7 +56,7 @@ const REPLY = {
   formShown: "Just fill in the short form below to claim your free first check-up.",
   truncatedNote: "(Reply cut short. Ask me to continue if you need the rest.)",
   loopExhausted:
-    "Sorry, I couldn't finish that just now. Please try again, or contact the clinic at 0917 000 0000 or hello@example.com.",
+    "Sorry, I couldn't finish that just now. Please try again, or contact the clinic at 0917 000 0000 or hello@sampledental.example.",
 } as const;
 
 let client: Anthropic | null = null;

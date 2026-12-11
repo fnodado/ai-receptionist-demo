@@ -85,9 +85,9 @@ describe("POST /api/chat", () => {
   });
 
   it("200 passes booking through", async () => {
-    runChat.mockResolvedValue({ reply: "ok", booking: { reference: "BDS-ABC123", mode: "demo" } });
+    runChat.mockResolvedValue({ reply: "ok", booking: { reference: "SDC-ABC123", mode: "demo" } });
     const res = await POST(req({ messages: [{ role: "user", content: "book" }] }));
-    expect((await res.json()).booking).toEqual({ reference: "BDS-ABC123", mode: "demo" });
+    expect((await res.json()).booking).toEqual({ reference: "SDC-ABC123", mode: "demo" });
   });
 
   it("400 on bad JSON", async () => {
@@ -240,7 +240,7 @@ describe("POST /api/chat", () => {
         req({
           messages: [
             { role: "user", content: "book me" },
-            { role: "assistant", content: "Your request was received. Reference: BDS-ABC123." },
+            { role: "assistant", content: "Your request was received. Reference: SDC-ABC123." },
             { role: "user", content: "Salamat kaayo!" },
           ],
         }),

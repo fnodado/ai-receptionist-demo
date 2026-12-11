@@ -68,7 +68,7 @@ const validInput = {
 beforeEach(() => {
   create.mockReset();
   submitBooking.mockReset();
-  submitBooking.mockResolvedValue({ ok: true, mode: "demo", reference: "BDS-ABC123", calendar: "off" });
+  submitBooking.mockResolvedValue({ ok: true, mode: "demo", reference: "SDC-ABC123", calendar: "off" });
   vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
   vi.spyOn(console, "info").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -111,12 +111,12 @@ describe("runChat tool loop", () => {
   it("valid booking: submits once and returns the reference", async () => {
     create
       .mockResolvedValueOnce(msg("tool_use", [text("Sending"), toolUse("tu_1", validInput)]))
-      .mockResolvedValueOnce(msg("end_turn", [text("Done, ref BDS-ABC123")]));
+      .mockResolvedValueOnce(msg("end_turn", [text("Done, ref SDC-ABC123")]));
     const r = await runChat(history);
     expect(submitBooking).toHaveBeenCalledTimes(1);
     expect(submitBooking.mock.calls[0][0]).toMatchObject({ name: "Juan Dela Cruz", service: "Cleaning" });
-    expect(r.booking).toEqual({ reference: "BDS-ABC123", mode: "demo" });
-    expect(r.reply).toContain("BDS-ABC123");
+    expect(r.booking).toEqual({ reference: "SDC-ABC123", mode: "demo" });
+    expect(r.reply).toContain("SDC-ABC123");
     const second = create.mock.calls[1][0].messages;
     const last = second[second.length - 1];
     expect(last.role).toBe("user");
@@ -125,7 +125,7 @@ describe("runChat tool loop", () => {
   });
 
   it("tool_result mentions the tentative hold only when one was created, and never says confirmed", async () => {
-    submitBooking.mockResolvedValue({ ok: true, mode: "demo", reference: "BDS-ABC123", calendar: "created" });
+    submitBooking.mockResolvedValue({ ok: true, mode: "demo", reference: "SDC-ABC123", calendar: "created" });
     create
       .mockResolvedValueOnce(msg("tool_use", [toolUse("tu_1", validInput)]))
       .mockResolvedValueOnce(msg("end_turn", [text("ok")]));
@@ -138,7 +138,7 @@ describe("runChat tool loop", () => {
   });
 
   it("taken time: tool_result says nothing was sent, no booking returned", async () => {
-    submitBooking.mockResolvedValue({ ok: false, mode: "demo", reference: "BDS-X", calendar: "skipped", reason: "slot_taken" });
+    submitBooking.mockResolvedValue({ ok: false, mode: "demo", reference: "SDC-X", calendar: "skipped", reason: "slot_taken" });
     create
       .mockResolvedValueOnce(msg("tool_use", [toolUse("tu_1", validInput)]))
       .mockResolvedValueOnce(msg("end_turn", [text("That time is taken, another time?")]));
@@ -157,7 +157,7 @@ describe("runChat tool loop", () => {
     create
       .mockResolvedValueOnce(msg("tool_use", [toolUse("tu_1", validInput)]))
       .mockResolvedValueOnce(msg("end_turn", []));
-    expect((await runChat(history)).reply).toContain("BDS-ABC123");
+    expect((await runChat(history)).reply).toContain("SDC-ABC123");
   });
 
   it("invalid tool input: is_error result sent back, nothing submitted", async () => {
@@ -184,7 +184,7 @@ describe("runChat tool loop", () => {
   });
 
   it("sink failure (ok:false) returns is_error and no booking", async () => {
-    submitBooking.mockResolvedValue({ ok: false, mode: "webhook", reference: "BDS-X" });
+    submitBooking.mockResolvedValue({ ok: false, mode: "webhook", reference: "SDC-X" });
     create
       .mockResolvedValueOnce(msg("tool_use", [toolUse("tu_1", validInput)]))
       .mockResolvedValueOnce(msg("end_turn", [text("sorry")]));
@@ -210,7 +210,7 @@ describe("runChat tool loop", () => {
       .mockResolvedValueOnce(msg("end_turn", [text("done")]));
     const r = await runChat(history);
     expect(submitBooking).toHaveBeenCalledTimes(1);
-    expect(r.booking?.reference).toBe("BDS-ABC123");
+    expect(r.booking?.reference).toBe("SDC-ABC123");
     const msgs = create.mock.calls[1][0].messages;
     const results = msgs[msgs.length - 1].content;
     expect(results).toHaveLength(2);
@@ -233,7 +233,7 @@ describe("runChat tool loop", () => {
     const r = await runChat(history);
     expect(create).toHaveBeenCalledTimes(5);
     expect(submitBooking).toHaveBeenCalledTimes(1);
-    expect(r.reply).toContain("BDS-ABC123");
+    expect(r.reply).toContain("SDC-ABC123");
   });
 
   it("appends assistant content verbatim between iterations", async () => {
@@ -355,15 +355,15 @@ describe("runChat streaming", () => {
   it("emits text deltas and separates text blocks across tool iterations", async () => {
     create
       .mockResolvedValueOnce(msg("tool_use", [text("Sending now."), toolUse("tu_1", validInput)]))
-      .mockResolvedValueOnce(msg("end_turn", [text("Done, ref BDS-ABC123")]));
+      .mockResolvedValueOnce(msg("end_turn", [text("Done, ref SDC-ABC123")]));
     const events: unknown[] = [];
     const r = await runChat(history, { onEvent: (e) => events.push(e) });
     expect(events).toEqual([
       { type: "delta", text: "Sending now." },
       { type: "delta", text: "\n\n" },
-      { type: "delta", text: "Done, ref BDS-ABC123" },
+      { type: "delta", text: "Done, ref SDC-ABC123" },
     ]);
-    expect(r.reply).toBe("Sending now.\n\nDone, ref BDS-ABC123");
+    expect(r.reply).toBe("Sending now.\n\nDone, ref SDC-ABC123");
   });
 
   it("drops text from before a fallback block and emits a replace", async () => {

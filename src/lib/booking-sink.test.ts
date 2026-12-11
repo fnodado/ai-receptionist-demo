@@ -66,9 +66,9 @@ describe("submitBooking", () => {
     expectNoPii();
   });
 
-  it("uses a BDS-XXXXXX reference", async () => {
+  it("uses a SDC-XXXXXX reference", async () => {
     const r = await submitBooking(booking);
-    expect(r.reference).toMatch(/^BDS-[A-Z0-9]{6}$/);
+    expect(r.reference).toMatch(/^SDC-[A-Z0-9]{6}$/);
   });
 
   it("posts to the webhook with the secret header", async () => {

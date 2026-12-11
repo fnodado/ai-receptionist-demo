@@ -21,7 +21,7 @@ const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 export function makeReference(): string {
   let s = "";
   for (let i = 0; i < 6; i++) s += ALPHABET[randomInt(ALPHABET.length)];
-  return `BDS-${s}`;
+  return `SDC-${s}`;
 }
 
 function isAllowedUrl(raw: string): boolean {

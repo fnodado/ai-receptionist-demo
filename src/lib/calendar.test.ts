@@ -107,7 +107,7 @@ describe("buildEventBody", () => {
   };
   const p = plan("2026-12-08T10:00", "Cleaning");
   if (!p.ok) throw new Error("setup");
-  const body = buildEventBody("BDS-ABC123", b, p);
+  const body = buildEventBody("SDC-ABC123", b, p);
 
   it("is an internal, opaque, unconfirmed event in Manila time", () => {
     expect(body.summary).toBe("REQUEST (unconfirmed) \u2013 Cleaning \u2013 Juan C.");
@@ -119,7 +119,7 @@ describe("buildEventBody", () => {
   });
 
   it("puts the details in the description", () => {
-    expect(body.description).toContain("BDS-ABC123");
+    expect(body.description).toContain("SDC-ABC123");
     expect(body.description).toContain("Juan Dela Cruz");
     expect(body.description).toContain("0917 555 0199");
     expect(body.description).toContain("Tuesday 10am");
@@ -242,7 +242,7 @@ describe("slot helpers", () => {
   });
   it("builds an opaque check-up hold with no attendees", () => {
     const b = buildCheckupEventBody(
-      "BDS-ABC123",
+      "SDC-ABC123",
       { fullName: "Maria Santos", mobile: "09171234567", email: "m@x.com", note: "" },
       "2026-12-14T10:00",
     );
@@ -251,7 +251,7 @@ describe("slot helpers", () => {
     expect(b.end.dateTime).toBe("2026-12-14T10:30:00");
     expect(b.transparency).toBe("opaque");
     expect(b).not.toHaveProperty("attendees");
-    expect(b.description).toContain("Reference: BDS-ABC123");
+    expect(b.description).toContain("Reference: SDC-ABC123");
     expect(b.description).toContain("Call to confirm.");
   });
 });

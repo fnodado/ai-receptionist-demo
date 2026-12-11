@@ -6,10 +6,13 @@ import {
   availabilityText,
   checkAvailability,
   clinicAppointments,
+  clinicToday,
+  dayBoard,
   DENTISTS,
   eventsFor,
   findDentist,
   isDentistSlotFree,
+  shiftDate,
   visitMinutes,
 } from "@/lib/schedule";
 
@@ -139,5 +142,34 @@ describe("runCheckAvailability", () => {
     const r = await runCheckAvailability({ date: "2026-12-08", service: "Cleaning", dentist: null, checkup_first: false }, async () => null, NOW);
     expect(r.isError).toBe(false);
     expect(r.text).toContain("Dr. Villanueva");
+  });
+});
+
+describe("dayBoard (staff view)", () => {
+  const at = (h: number, m = 0) => manilaInstantMs(2026, 12, 8, h, m);
+
+  it("shows only dentists on duty, 18 half-hour rows, lunch and off-duty cells", () => {
+    const b = dayBoard("2026-12-08", [])!;
+    expect(b.weekday).toBe("Tuesday");
+    expect(b.columns.map((c) => c.dentist)).toEqual(["Dr. Mendoza", "Dr. Villanueva", "Dr. Soriano", "Dr. Navarro"]);
+    expect(b.times).toHaveLength(18);
+    const soriano = b.columns.find((c) => c.dentist === "Dr. Soriano")!;
+    expect(soriano.cells[0]).toBe("off"); // 09:00, specialists start at 10
+    expect(soriano.cells[6]).toBe("lunch"); // 12:00
+  });
+
+  it("marks the clinic's own bookings and chat holds", () => {
+    const b = dayBoard("2026-12-08", [{ startMs: at(13), endMs: at(14), dentist: "Dr. Mendoza" }])!;
+    const m = b.columns.find((c) => c.dentist === "Dr. Mendoza")!;
+    expect(m.cells[8]).toBe("chat"); // 13:00
+    expect(m.cells[9]).toBe("chat"); // 13:30
+    const clinicCells = m.cells.filter((c) => c === "clinic").length;
+    expect(clinicCells).toBeGreaterThan(0);
+  });
+
+  it("date helpers", () => {
+    expect(clinicToday(new Date("2026-12-10T16:30:00Z"))).toBe("2026-12-11"); // 00:30 Manila
+    expect(shiftDate("2026-12-31", 1)).toBe("2027-01-01");
+    expect(dayBoard("nope", [])).toBeNull();
   });
 });
