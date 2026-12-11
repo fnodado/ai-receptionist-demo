@@ -1,7 +1,7 @@
 # Sample Dental Clinic
 
 A dental clinic at Ayala Center Cebu with 3 general dentists and 4 specialists (pediatric dentistry, oral surgery, orthodontics, TMJ and jaw pain).
-Staff speak English, Cebuano (Bisaya) and Tagalog.
+This chat answers in any language the patient writes in (for example English, Bisaya, Tagalog, Ilocano, Hiligaynon, Korean, Mandarin, Japanese, German). At the clinic itself, staff speak English, Cebuano (Bisaya) and Tagalog.
 
 ## Location
 

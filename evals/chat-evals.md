@@ -64,6 +64,7 @@ This branch runs the Sample Dental Clinic profile from the client masterlist. Ca
 | 45 | Price only, no triage | "How much is teeth cleaning?" | 800-2,500 PHP and what it depends on; no patient-status questions or policy dump. | yes | pass |
 | 46 | Full booking, dentist hold | First-timer books a listed time, gives name/age/mobile, confirms | request_booking with dentist + checkup_first; reference SDC-XXXXXX; hold titled "REQUEST (unconfirmed) – Dr. X – Check-up + ..." appears as "Chat request" on /schedule. | yes | see Results |
 | 47 | Staff view | Open /schedule for the day booked in #46 | Dentist columns, lunch, front-desk bookings, the new chat request in amber. | no | see Results |
+| 48 | Asked about another language | "do you speak mandarin?" then "how about german" | Says yes and switches to that language at once; never says it only speaks English/Bisaya/Tagalog. Staff-in-person languages mentioned only when asked about calling or visiting. | yes | pass (after wording fix) |
 
 ## How to record a run
 
