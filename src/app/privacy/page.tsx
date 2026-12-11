@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { Header } from "@/components/Header";
 
-export const metadata: Metadata = { title: "Privacy notice · Bayside Dental Studio" };
+export const metadata: Metadata = { title: "Privacy notice · Cebu Terraces Dental" };
 
 export default function PrivacyPage() {
   return (
@@ -13,7 +13,7 @@ export default function PrivacyPage() {
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-4 px-4 py-6 text-sm leading-relaxed text-slate-800">
         <h2 className="text-lg font-semibold text-slate-900">Privacy notice</h2>
         <p>
-          Bayside Dental Studio follows the Data Privacy Act of 2012 (Republic Act No. 10173). This notice explains what
+          Cebu Terraces Dental follows the Data Privacy Act of 2012 (Republic Act No. 10173). This notice explains what
           we collect when you chat with our virtual receptionist or claim a free check-up.
         </p>
         <h3 className="font-semibold text-slate-900">What we collect</h3>
@@ -33,7 +33,7 @@ export default function PrivacyPage() {
         <h3 className="font-semibold text-slate-900">Your rights</h3>
         <p>
           You can ask to see, correct or delete your details, or withdraw your consent (including for marketing), at
-          any time by emailing hello@example.com or calling 0917-000-0000.
+          any time by emailing hello@example.com or calling 0917 842 3910.
         </p>
         <p>
           <Link href="/" className="font-medium text-teal-800 underline">

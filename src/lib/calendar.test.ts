@@ -60,14 +60,16 @@ describe("planHold", () => {
     expect(plan("2026-12-07T09:00", "Consultation / check-up", new Date("2026-12-07T00:29:00Z")).ok).toBe(true);
   });
 
-  it("skips Sundays", () => {
-    expect(plan("2026-12-13T10:00")).toEqual({ ok: false, reason: "sunday" });
+  it("Sunday closes at 16:00: 15:00 ok, 15:30 rejected", () => {
+    expect(plan("2026-12-13T10:00").ok).toBe(true);
+    expect(plan("2026-12-13T15:00").ok).toBe(true);
+    expect(plan("2026-12-13T15:30")).toEqual({ ok: false, reason: "outside_hours" });
+    expect(plan("2026-12-13T15:00", "Root canal treatment")).toEqual({ ok: false, reason: "outside_hours" });
   });
 
-  it("Saturday closes at 15:00: 14:00 ok, 14:30 rejected", () => {
-    expect(plan("2026-12-12T14:00").ok).toBe(true);
-    expect(plan("2026-12-12T14:30")).toEqual({ ok: false, reason: "outside_hours" });
-    expect(plan("2026-12-12T14:00", "Root canal treatment")).toEqual({ ok: false, reason: "outside_hours" });
+  it("Saturday closes at 18:00 like weekdays", () => {
+    expect(plan("2026-12-12T17:00").ok).toBe(true);
+    expect(plan("2026-12-12T17:30")).toEqual({ ok: false, reason: "outside_hours" });
   });
 
   it("weekday close: 17:00 ok for 30 min, rejected for 90-min root canal", () => {
@@ -81,15 +83,9 @@ describe("planHold", () => {
     expect(plan("2026-12-14T09:00").ok).toBe(true);
   });
 
-  it("rejects starts inside lunch, allows 13:00", () => {
-    expect(plan("2026-12-14T12:00")).toEqual({ ok: false, reason: "lunch" });
-    expect(plan("2026-12-14T12:30")).toEqual({ ok: false, reason: "lunch" });
-    expect(plan("2026-12-14T13:00").ok).toBe(true);
-  });
-
-  it("rejects holds that run into lunch", () => {
-    expect(plan("2026-12-14T11:30", "Cleaning")).toEqual({ ok: false, reason: "lunch" });
-    expect(plan("2026-12-14T11:15", "Cleaning").ok).toBe(true);
+  it("no lunch break: 12:00 and holds across noon are fine", () => {
+    expect(plan("2026-12-14T12:00").ok).toBe(true);
+    expect(plan("2026-12-14T11:30", "Cleaning").ok).toBe(true);
   });
 });
 
@@ -134,25 +130,23 @@ describe("computeDayAvailability", () => {
   };
   const at = (h: number, m = 0) => manilaInstantMs(2026, 12, 14, h, m); // Mon 14 Dec 2026
 
-  it("weekday: 09:00-17:00 every 30 min, no 12:00 or 12:30", () => {
+  it("weekday: 09:00-17:00 every 30 min, including noon", () => {
     const t = times("2026-12-14").map((s) => s.time);
     expect(t[0]).toBe("09:00");
     expect(t.at(-1)).toBe("17:00");
-    expect(t).toContain("11:30");
-    expect(t).not.toContain("12:00");
-    expect(t).not.toContain("12:30");
-    expect(t).toContain("13:00");
-    expect(t).toHaveLength(15);
+    expect(t).toContain("12:00");
+    expect(t).toContain("12:30");
+    expect(t).toHaveLength(17);
   });
 
-  it("Saturday ends at 14:00", () => {
-    const t = times("2026-12-12").map((s) => s.time);
-    expect(t[0]).toBe("09:00");
-    expect(t.at(-1)).toBe("14:00");
+  it("Saturday ends at 17:00, Sunday at 15:00", () => {
+    expect(times("2026-12-12").map((s) => s.time).at(-1)).toBe("17:00");
+    const sun = times("2026-12-13").map((s) => s.time);
+    expect(sun[0]).toBe("09:00");
+    expect(sun.at(-1)).toBe("15:00");
   });
 
-  it("Sunday, past and too far are closed with a reason and no slots", () => {
-    expect(computeDayAvailability("2026-12-13", [], NOW)).toEqual({ date: "2026-12-13", closed: true, reason: "sunday", slots: [] });
+  it("past and too far are closed with a reason and no slots", () => {
     expect(computeDayAvailability("2026-12-06", [], NOW)).toMatchObject({ closed: true, reason: "past" });
     expect(computeDayAvailability("2027-02-05", [], NOW)).toMatchObject({ closed: false }); // day 60
     expect(computeDayAvailability("2027-02-06", [], NOW)).toMatchObject({ closed: true, reason: "too_far" });
@@ -208,17 +202,15 @@ describe("overlapsBusy", () => {
 });
 
 describe("isValidSlot", () => {
-  it.each(["2026-12-14T09:00", "2026-12-14T11:30", "2026-12-14T13:00", "2026-12-14T17:00", "2026-12-12T14:00"])("accepts %s", (s) =>
+  it.each(["2026-12-14T09:00", "2026-12-14T11:30", "2026-12-14T13:00", "2026-12-14T17:00", "2026-12-12T14:00", "2026-12-14T12:00", "2026-12-13T10:00"])("accepts %s", (s) =>
     expect(isValidSlot(s, NOW)).toBe(true),
   );
   it.each([
-    "2026-12-14T12:00", // lunch
-    "2026-12-14T12:30",
     "2026-12-14T17:30", // last start is 17:00
     "2026-12-14T08:30",
     "2026-12-14T09:15", // off grid
-    "2026-12-12T14:30", // Sat last start 14:00
-    "2026-12-13T10:00", // Sunday
+    "2026-12-12T17:30", // Sat last start 17:00
+    "2026-12-13T15:30", // Sun last start 15:00
     "2026-12-07T08:30", // within lead time
     "2026-12-01T10:00", // past
     "2027-02-08T10:00", // too far

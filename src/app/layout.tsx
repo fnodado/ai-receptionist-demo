@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Bayside Dental Studio · Virtual receptionist",
+  title: "Cebu Terraces Dental · Virtual receptionist",
   description:
-    "Ask Bayside Dental Studio about services, prices and opening hours, in English or Bisaya, and send a booking request.",
+    "Ask Cebu Terraces Dental about dentists, services, prices and opening hours, in English, Bisaya or Tagalog, and send a booking request.",
 };
 
 export const viewport: Viewport = {

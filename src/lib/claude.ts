@@ -47,13 +47,13 @@ export class ChatError extends Error {
 
 const REPLY = {
   refusal:
-    "Sorry, I can't help with that here. I can answer questions about Bayside Dental Studio or help you send a booking request. For anything else, the clinic team can help at 0917-000-0000.",
+    "Sorry, I can't help with that here. I can answer questions about Cebu Terraces Dental or help you send a booking request. For anything else, the clinic team can help at 0917 842 3910.",
   empty:
     "Sorry, I didn't catch that. Could you say it another way? I can help with clinic questions and booking requests.",
   formShown: "Just fill in the short form below to claim your free first check-up.",
   truncatedNote: "(Reply cut short. Ask me to continue if you need the rest.)",
   loopExhausted:
-    "Sorry, I couldn't finish that just now. Please try again, or contact the clinic at 0917-000-0000 or hello@example.com.",
+    "Sorry, I couldn't finish that just now. Please try again, or contact the clinic at 0917 842 3910 or hello@example.com.",
 } as const;
 
 let client: Anthropic | null = null;
@@ -109,7 +109,8 @@ export async function runChat(history: ChatMessage[], opts: RunOptions = {}): Pr
         fallbacks: "default",
         output_config: { effort: "low" },
         system,
-        tools: [requestBookingTool, showFreeCheckupFormTool, endChatTool],
+        // This clinic has no free check-up offer, so the sign-up form tool is not offered.
+        tools: [requestBookingTool, endChatTool],
         messages,
       });
       for await (const event of stream) {

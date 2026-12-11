@@ -9,15 +9,15 @@ const MAX_CHARS = 500;
 const WARN_AT = 450;
 
 const GREETING =
-  "Hello! New patients get a **free first check-up** at Bayside Dental Studio. I can book it for you, or answer questions about services, prices and opening hours.\nMaayong adlaw! **Libre ang unang check-up** para sa bag-ong pasyente. Pwede ko ikaw i-book, o pangutan-a ko bahin sa serbisyo, presyo, ug oras.";
+  "Hello! I'm the virtual receptionist of Cebu Terraces Dental at Ayala Center Cebu. Ask me about our dentists, services, prices and hours, or book a visit, any day of the week.\nMaayong adlaw! Pangutana lang bahin sa among mga dentista, serbisyo, presyo ug oras, o mag-book og bisita.";
 
 // Real-life messages (not FAQ prompts), so visitors see the receptionist actually understand them.
 const CHIPS: { label: string; message: string }[] = [
-  { label: "Free check-up?", message: "Is the first check-up really free? What's the catch?" },
-  { label: "Sensitive tooth", message: "Ngol-ol akong ngipon inig inom og bugnaw. Unsa man ni?" },
-  { label: "Kids + me on Saturday", message: "Can I bring my 2 kids and me on Saturday after lunch?" },
-  { label: "After work?", message: "Pwede ba after work, mga 6:30?" },
-  { label: "Scared of dentists", message: "Honestly I'm scared of dentists 😅" },
+  { label: "First visit", message: "Hi, first time ko diri. Pwede ko magpa-pasta sa ngipon this Saturday?" },
+  { label: "Braces from another clinic", message: "I have braces from another clinic. Can I get them adjusted here?" },
+  { label: "Root canal price", message: "How much is a root canal and who does it?" },
+  { label: "Open Sunday?", message: "Open ba kayo ng Sunday? May pedia dentist ba?" },
+  { label: "HMO?", message: "Do you accept Maxicare?" },
 ];
 
 type Msg = { id: number; role: ChatRole; content: string; booking?: Booking | null; form?: "free_checkup" | null };

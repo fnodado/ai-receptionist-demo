@@ -5,7 +5,7 @@ import { formatSlotReadable } from "@/lib/calendar";
 
 export const CONSENT_VERSION = "v1";
 export const CONSENT_TEXT =
-  "I agree that Bayside Dental Studio may use my name, mobile number and email to confirm my free check-up and contact me about my visit.";
+  "I agree that Cebu Terraces Dental may use my name, mobile number and email to confirm my free check-up and contact me about my visit.";
 export const MARKETING_TEXT = "Send me occasional clinic news and offers by SMS or email. I can opt out anytime.";
 
 /** Column order of the first tab of the Google Sheet. Keep in sync with its header row. */

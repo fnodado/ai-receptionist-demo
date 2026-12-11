@@ -1,119 +1,160 @@
-# Bayside Dental Studio
+# Cebu Terraces Dental
 
-A small family dental clinic in Lahug, Cebu City. General dentistry for adults and kids, plus whitening and braces consultations.
+A dental clinic at Ayala Center Cebu with 3 general dentists and 4 specialists (pediatric dentistry, oral surgery, orthodontics, TMJ and jaw pain).
 Staff speak English, Cebuano (Bisaya) and Tagalog.
 
 ## Location
 
-- Address: Unit 2B, Bayside Arcade, 123 Bayside Street, Lahug, Cebu City 6000, Philippines
-- Landmark: about 5 minutes' walk from Cebu IT Park, on the second floor above a pharmacy
-- Parking: 2 free customer slots in front of the building (first come, first served); pay parking is across the street
-- Accessibility: the building has an elevator
+- Address: Unit 308, 3rd Floor, The Terraces, Ayala Center Cebu, Cardinal Rosales Avenue, Cebu Business Park, Cebu City 6000, Philippines
+- Landmarks: 3rd level of The Terraces wing, right beside the garden walkway bridge, near Bo's Coffee, across from the cinema escalator lobby
+- Parking: paid basement and multi-level parking at Ayala Center Cebu. Nearest access is through The Terraces Basement 1 elevators.
 
 ## Contact
 
-- Mobile / Viber: 0917-000-0000
-- Landline: (032) 000-0000
-- Email: hello@example.com
-- Online booking requests: through this chat. The clinic confirms every request by phone, SMS or email.
+- Mobile / Viber / SMS: 0917 842 3910 (+63 917 842 3910)
+- Landline: (032) 268-4910
+- Online booking requests: through this chat. The clinic confirms every request by phone, SMS or Viber.
 
 ## Clinic hours
 
 | Day | Hours |
 |---|---|
-| Monday to Friday | 9:00 AM - 6:00 PM |
-| Saturday | 9:00 AM - 3:00 PM |
-| Sunday | Closed |
-| Philippine public holidays | Closed |
+| Monday to Saturday | 9:00 AM - 6:00 PM |
+| Sunday | 9:00 AM - 4:00 PM |
 
 - Last appointment starts 1 hour before closing.
-- Lunch break: 12:00 PM - 1:00 PM (phones are answered, no procedures).
-- Walk-ins are accepted when a slot is free; patients with appointments go first.
+- Walk-ins are accepted for general dentists. Specialist visits (pediatric, oral surgery, orthodontics, TMJ) are by appointment.
 
-## Current offer: free first check-up for new patients
+## Dentists
 
-- New patients get their first check-up and consultation (exam and treatment plan) free. Normal price is 500 PHP.
-- New patients only: anyone who has not visited Bayside Dental Studio before. Returning patients pay the normal 500 PHP.
-- Booking required: send a booking request (service "Consultation / check-up") or call the clinic. Walk-ins pay the normal price.
-- Covers the exam and treatment plan only. Cleaning, X-rays and any treatment are charged at the normal prices below.
-- One free check-up per person. For kids (age 3-12) the free first visit is the kids dental visit.
+General dentists:
+- Dr. Camille Reyes, DMD: check-ups, cleaning, deep cleaning, fluoride, sealants, ceramic fillings, simple extractions, dentures
+- Dr. Paolo Mendoza, DMD: check-ups, cleaning, ceramic fillings, simple extractions, root canal treatment, crowns
+- Dr. Andrea Villanueva, DMD: check-ups, cleaning, ceramic fillings, simple extractions, in-office teeth whitening
+
+Specialists:
+- Dr. Bianca Santos, DMD, Pediatric Dentist: infants, children and teens: kids' check-ups, gentle cleanings, fluoride, sealants, baby-tooth treatments
+- Dr. Rafael Soriano, DMD, Oral and Maxillofacial Surgeon: surgical extractions, impacted wisdom teeth (odontectomy), bone grafting, dental implants
+- Dr. Katrina Lim, DMD, Orthodontist: metal braces, self-ligating braces, Invisalign clear aligners, retainers, braces adjustments and bracket repair
+- Dr. Miguel Navarro, DMD, TMJ and Orofacial Pain Specialist: TMJ disorders, jaw clicking or locking, chronic jaw and facial pain, teeth grinding (bruxism), bite problems, occlusal splints
+
+## Dentist duty schedule
+
+| Day | General dentists | Specialists |
+|---|---|---|
+| Monday | Dr. Reyes 9 AM-6 PM, Dr. Villanueva 9 AM-6 PM | Dr. Lim (orthodontist) 10 AM-5 PM |
+| Tuesday | Dr. Mendoza 9 AM-6 PM, Dr. Villanueva 9 AM-6 PM | Dr. Soriano (oral surgeon) 10 AM-5 PM, Dr. Navarro (TMJ) 10 AM-5 PM |
+| Wednesday | Dr. Reyes 9 AM-6 PM | Dr. Santos (pediatric) 10 AM-5 PM, Dr. Lim (orthodontist) 10 AM-5 PM |
+| Thursday | Dr. Mendoza 9 AM-6 PM, Dr. Villanueva 9 AM-6 PM | Dr. Soriano (oral surgeon) 10 AM-5 PM |
+| Friday | Dr. Reyes 9 AM-6 PM, Dr. Villanueva 9 AM-6 PM | Dr. Santos (pediatric) 10 AM-5 PM, Dr. Navarro (TMJ) 10 AM-5 PM |
+| Saturday | Dr. Reyes 9 AM-6 PM, Dr. Mendoza 9 AM-6 PM | Dr. Soriano (oral surgeon) 10 AM-5 PM, Dr. Lim (orthodontist) 10 AM-5 PM |
+| Sunday | Dr. Mendoza 9 AM-4 PM, Dr. Villanueva 9 AM-4 PM | Dr. Santos (pediatric) 10 AM-4 PM, Dr. Navarro (TMJ) 10 AM-3 PM |
 
 ## Services and prices (PHP)
 
-Prices are the clinic's standard rates. Some treatments depend on an exam or X-ray; for those the final price is given by the dentist after the check-up.
+Ranges are final only after the dentist examines the patient. Say the range and what it depends on; do not narrow it.
 
-| Service | Price (PHP) | Notes |
+| Service | Price (PHP) | Depends on |
 |---|---|---|
-| Consultation / check-up | 500 | Exam and treatment plan. Free for new patients on their first visit (see current offer). Waived if you have treatment the same day. |
-| Kids dental visit (age 3-12) | 400 | Check-up, cleaning tips, fluoride advice. A parent or guardian must stay. |
-| Cleaning (oral prophylaxis) | 1,200 - 1,800 | 1,200 for light; up to 1,800 for heavy tartar. Dentist decides after the exam. |
-| Fluoride treatment | 800 | Often added to a kids visit or cleaning. |
-| Tooth-colored filling | 1,000 - 2,000 per tooth | Depends on size (number of surfaces). |
-| Tooth extraction (simple) | 1,000 - 1,500 per tooth | Non-surgical removal. |
-| Wisdom tooth surgery | 8,000 - 15,000 per tooth | Needs an X-ray first. Final price after the dentist reviews the X-ray. |
-| Root canal treatment | 6,000 (front tooth), 8,000 (premolar), 12,000 (molar) | Per tooth. Crown is not included. |
-| Dental crown (porcelain-fused-to-metal) | 9,000 per tooth | Usually after a root canal. |
-| Teeth whitening (in-clinic, 1 session) | 12,000 | About 90 minutes. A cleaning first is recommended. |
-| Take-home whitening kit | 8,000 | Custom trays + gel, 2 weeks of use. |
-| Braces consultation | 500 | Credited to your braces bill if you start treatment within 30 days. |
-| Metal braces (full treatment) | from 45,000 | Exact plan and price after the braces consultation. Monthly payment plan available. |
-| Dental X-ray (periapical, 1 tooth) | 400 | |
-| Panoramic X-ray | 1,200 | |
-| Dentures consultation | 500 | Denture price given after the consultation. |
-
-### Not offered at this clinic
-
-- Dental implants
-- Sedation or general anesthesia
-- Clear aligners (Invisalign-type)
-- Overnight or 24-hour emergency service
-
-For these, the team can suggest a referral after a consultation.
+| Dental consultation and check-up | 500 | Fixed |
+| Periapical X-ray | 400 | Fixed (single tooth view) |
+| Panoramic X-ray (OPG) | 1,000 | Fixed (full-mouth 2D view) |
+| Cephalometric X-ray | 1,200 | Fixed (side view of skull and jaw, for braces planning) |
+| CBCT X-ray (3D scan) | 4,500 - 8,000 | Scan coverage (single arch or full mouth) |
+| Oral prophylaxis (teeth cleaning) | 800 - 2,500 | Plaque and tartar buildup (mild, moderate or heavy) |
+| Deep cleaning (scaling and root planing) | 1,500 - 3,500 per quadrant | Gum disease severity |
+| Pediatric check-up and cleaning | 800 - 1,800 | Child's age and tartar buildup |
+| Fluoride varnish treatment | 600 | Fixed |
+| Pit and fissure sealant | 800 per tooth | Fixed |
+| Ceramic tooth filling (inlay/onlay) | 5,000 - 15,000 per tooth | Cavity size and coverage |
+| Simple tooth extraction | 800 - 2,500 per tooth | Tooth location and root condition |
+| Surgical tooth extraction (non-wisdom) | 2,000 - 5,000 per tooth | Complexity and gum/bone involvement |
+| Impacted wisdom tooth removal (odontectomy) | 5,000 - 15,000 per tooth | Soft-tissue or bony impaction |
+| Root canal treatment | 6,000 - 25,000 per tooth | Number of canals (front tooth, premolar or molar) |
+| Dental implant (single tooth) | 50,000 - 120,000 per tooth | Implant brand, crown material, bone grafting |
+| Traditional metal braces | 35,000 - 80,000 full treatment | Case complexity and treatment length |
+| Self-ligating braces | 90,000 - 150,000 full treatment | Bracket system and case complexity |
+| Invisalign (clear aligners) | 170,000 - 300,000 full treatment | Number of aligner trays and case severity |
+| Braces routine adjustment | Included in clinic braces packages; 1,500 per visit for evaluated transferee cases | |
+| Broken bracket re-bonding or replacement | 500 - 1,000 per bracket | Traditional or self-ligating bracket |
+| Orthodontic retainers | 6,000 - 12,000 (upper and lower set) | Hawley wire or clear Essix |
+| In-office teeth whitening | 8,000 - 18,000 | Number of sessions and whitening system |
+| Dental crown | 8,000 - 30,000 per tooth | Material (PFM, all-ceramic or zirconia) |
+| Removable dentures (partial or full) | 5,000 - 25,000 per arch | Number of missing teeth and base material |
+| TMJ consultation and jaw assessment | 1,000 - 2,000 | Imaging and bite analysis needed |
+| TMJ splint therapy (occlusal splint) | 15,000 - 35,000 | Appliance design and severity |
 
 ## Payment
 
-- Cash, GCash, Maya, and debit/credit card (Visa, Mastercard)
-- Payment is due after each visit.
-- Braces: down payment plus a monthly plan, explained at the braces consultation.
-- Official receipts are issued for every payment.
+- Cash (PHP), credit and debit cards (Visa, Mastercard, JCB), and QR Ph (GCash, Maya and major Philippine banking apps)
+- No installment plans or staggered payments. All procedures and packages are paid in full by cash, card or QR Ph.
 
-## HMO
+## HMO and insurance
 
-- Selected HMO cards are accepted for consultation, cleaning, simple fillings and simple extractions.
-- Bring your HMO card and one valid ID. Some HMOs need a Letter of Authorization (LOA) first.
-- Coverage differs per plan. Send your HMO name with your booking request and the team will check your coverage before the visit.
-- Whitening, braces and crowns are usually not covered by HMO plans.
+- The clinic is not accredited with any HMO. It does not accept HMO Letters of Authorization (LOA) or direct insurance billing.
+- Official receipts and dental certificates are available on request, so patients can claim reimbursement from their own insurer.
 
 ## Policies
 
-- **Cancellation or rescheduling:** please give at least 24 hours' notice by phone, SMS or email.
-- **Late arrival:** we hold your slot for 15 minutes. After that we may need to move you to the next free slot or another day.
-- **Deposits:** a 1,000 PHP deposit is needed to reserve in-clinic whitening and wisdom tooth surgery. The deposit is deducted from your bill and refunded if you cancel with at least 24 hours' notice. Other services need no deposit.
-- **Minors:** patients under 18 need a parent or guardian present.
-- **Booking requests:** a request made through this chat is not yet a confirmed appointment. The clinic confirms the time by phone, SMS or email, usually within 1 business day.
+- **Late arrival:** 15-minute grace period. After that the patient may be moved to the next open slot or rescheduled so other appointments are not delayed.
+- **Cancelling or rescheduling:** please tell the clinic at least 4 hours before the appointment.
+- **Minors:** patients under 18 must come with a parent or legal guardian, who signs the consultation and treatment consent forms.
+- **Emergencies:** for severe throbbing toothache, sudden facial swelling, a tooth or mouth injury, or bleeding that won't stop, the clinic gives priority to a same-day urgent slot with any general dentist on duty; call 0917 842 3910. If facial or neck swelling makes it hard to breathe or swallow, go immediately to the nearest hospital emergency room, such as Chong Hua Hospital or Cebu Doctors' University Hospital.
+
+## Booking rules (internal: use to guide questions; never recite this section as a disclaimer)
+
+Patient status decides how a visit is booked. Ask it before talking about times.
+- **Regular patient** (has visited this clinic before): ask who their attending dentist is, and offer days when that dentist is on duty. No extra check-up needed unless they want a new specialist consultation.
+- **First-time patient**, booking only teeth cleaning (oral prophylaxis), any dental X-ray (periapical, panoramic, cephalometric, CBCT) or fluoride varnish: book that service directly.
+- **First-time patient**, booking anything else (fillings, extractions, deep cleaning, sealants, root canal, implants, braces or Invisalign, whitening, crowns, dentures, TMJ treatment and so on): a dental consultation and check-up (500 PHP) is booked right before the procedure, back to back. Why, once their status is confirmed: it's their first visit, so the dentist needs to examine everything first to confirm the diagnosis and the right treatment before starting.
+- **Transferee** (continuing treatment started at another clinic, for example because their dentist moved away or is no longer available): book a dental consultation and check-up (500 PHP) first, or a TMJ consultation if it's about the jaw. Ask them to bring their dental records, X-rays and treatment history. Why: the dentist needs to review their records and examine them before continuing any treatment.
+- **Transferee with braces or other ongoing work from another clinic:** the clinic cannot adjust or continue it on the spot. Dentists follow a strict professional rule not to interfere with another dentist's active work without a check-up, a review of prior records and a proper case-transfer evaluation first.
+- For ongoing or specialized procedures (braces adjustment, root canal continuation, crown follow-up), ask: "Is this your first time doing this procedure, or are you transferring from a different clinic?"
+- Children and teens: offer Dr. Santos (pediatric dentist) on her duty days.
+
+## What each procedure is like
+
+- **Consultation and check-up:** 15 to 20 minutes. The dentist checks teeth, gums and bite with a small mirror, looks for cavities or gum inflammation, and recommends a treatment plan or X-rays if needed. Painless.
+- **Periapical X-ray:** under 5 minutes. You bite gently on a small sensor for a close-up image of one or two teeth.
+- **Panoramic X-ray (OPG):** about 5 minutes. You stay still with your chin on a rest while the arm rotates around your head, capturing all teeth, jaws and wisdom teeth in one image.
+- **Cephalometric X-ray:** about 5 minutes. A side-profile image of skull, jaw and airway, mostly for braces planning.
+- **CBCT X-ray:** 5 to 10 minutes. Like a panoramic scan but produces a 3D model of teeth, nerves, sinuses and bone, used before implants or complex wisdom tooth surgery.
+- **Teeth cleaning:** 30 to 45 minutes. An ultrasonic scaler with water spray loosens tartar, then hand instruments and a polishing brush leave teeth smooth.
+- **Deep cleaning:** 45 to 60 minutes per session, with local anesthesia so the dentist can clean below the gumline and smooth the roots.
+- **Pediatric check-up and cleaning:** 20 to 30 minutes with kid-friendly tools and flavored paste; the dentist also coaches parent and child on brushing.
+- **Fluoride varnish:** 5 minutes. Fluoride is painted on the teeth; avoid hot food and drinks for 30 minutes.
+- **Pit and fissure sealant:** 10 to 15 minutes per tooth. A thin protective resin is painted into the grooves of back teeth and hardened with a blue light. No drilling.
+- **Ceramic filling (inlay/onlay):** usually two visits, or one longer digital visit. Decay is removed under anesthesia, the tooth is scanned, and a custom tooth-colored ceramic piece is bonded in.
+- **Simple extraction:** 20 to 30 minutes under local anesthesia; you feel pressure but no pain.
+- **Surgical extraction (non-wisdom):** 30 to 60 minutes under local anesthesia, with a small opening in the gum and a few stitches.
+- **Impacted wisdom tooth removal:** 45 to 90 minutes under local anesthesia by the oral surgeon, closed with stitches.
+- **Root canal:** 60 to 90 minutes, sometimes over 1 to 2 visits. Infected nerve tissue is removed under anesthesia, the canals are cleaned and sealed.
+- **Dental implant:** staged over 3 to 6 months. First visit 45 to 60 minutes to place a titanium post; after healing, an abutment and custom crown are attached.
+- **Metal braces:** placement 60 to 90 minutes, painless. Monthly adjustment visits of 15 to 20 minutes.
+- **Self-ligating braces:** placement 60 to 90 minutes. Brackets clip onto the wire (no rubber bands); adjustments every 6 to 8 weeks.
+- **Invisalign:** starts with a 3D scan (no putty). Wear each set of clear trays 20 to 22 hours a day and switch every 1 to 2 weeks.
+- **Braces adjustment:** 15 to 20 minutes.
+- **Broken bracket repair:** 15 to 20 minutes.
+- **Retainers:** two short visits after braces come off: a scan or mold, then fitting.
+- **In-office whitening:** 45 to 60 minutes. Gel on the front teeth activated by LED light in two or three 15-minute cycles.
+- **Dental crown:** two visits of about 45 minutes. The tooth is shaped and scanned with a temporary crown, then the permanent crown is fitted.
+- **Dentures:** 2 to 4 short visits over 2 to 3 weeks: molds, bite check, wax try-in, then the final denture.
+- **TMJ consultation:** 30 to 45 minutes. The specialist checks jaw movement, clicking, muscle tension and bite, and may recommend a panoramic or CBCT X-ray.
+- **TMJ splint therapy:** two visits. A scan or impression first (30 minutes), then fitting and adjustment (20 to 30 minutes).
 
 ## Frequently asked questions
 
-**Is this my first visit - what should I bring?**
-Arrive 10 minutes early, bring one valid ID, your HMO card (if any), and any recent dental X-rays. You will fill out a short health form at the clinic.
-
-**Do you treat kids?**
-Yes, from age 3. A parent or guardian must stay with the child for the whole visit.
+**What should I bring on my first visit?**
+One valid ID. If you're continuing treatment from another clinic, bring your dental records, X-rays and treatment history. Patients under 18 come with a parent or guardian.
 
 **Do you accept walk-ins?**
-Yes, when a slot is free. Booking ahead is recommended, especially on Saturdays.
+Yes, for general dentists. Specialist visits are by appointment.
 
-**How long does a cleaning take?**
-About 30 to 45 minutes.
+**Are you open on Sundays?**
+Yes, 9 AM to 4 PM.
 
-**Does a filling or extraction hurt?**
-The dentist uses local anesthesia so the area is numb during the procedure. Ask the dentist about aftercare during your visit.
+**Can I pay in installments?**
+No, payment is in full by cash, card or QR Ph.
 
-**Can I get a price estimate before coming in?**
-Yes, for the services listed above. Treatments marked "after X-ray" or "after consultation" get a final price from the dentist after the exam.
-
-**Do you have a dentist on Sunday?**
-No, the clinic is closed on Sundays and Philippine public holidays.
-
-**What if I have a dental emergency?**
-During clinic hours, call 0917-000-0000 right away. Outside clinic hours, or if there is heavy bleeding, major swelling, fever with swelling, a face or jaw injury, or trouble breathing or swallowing, go to the nearest hospital emergency room.
+**Do you accept my HMO?**
+No, the clinic isn't accredited with any HMO, but you can request an official receipt and dental certificate to claim from your insurer yourself.

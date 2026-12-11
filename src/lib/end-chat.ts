@@ -10,9 +10,9 @@ export type ChatLanguage = (typeof CHAT_LANGUAGES)[number];
 
 /** Fixed closing line per language. The model writes nothing when it ends a chat. */
 export const CLOSING_LINES: Record<ChatLanguage, string> = {
-  en: "I can only help with Bayside Dental Studio questions, so I'll stop here. If you'd like to visit or ask about our services, just start a new chat or call 0917-000-0000.",
-  ceb: "Mga pangutana bahin sa Bayside Dental Studio ra akong matubag, mao nga hunongon na nako ni dinhi. Kung gusto ka mobisita o mangutana bahin sa among serbisyo, sugod lang og bag-ong chat o tawag sa 0917-000-0000.",
-  tl: "Mga tanong lang tungkol sa Bayside Dental Studio ang kaya kong sagutin, kaya dito ko na ito tatapusin. Kung gusto mong bumisita o magtanong tungkol sa aming mga serbisyo, magsimula lang ng bagong chat o tumawag sa 0917-000-0000.",
+  en: "I can only help with Cebu Terraces Dental questions, so I'll stop here. If you'd like to visit or ask about our services, just start a new chat or call 0917 842 3910.",
+  ceb: "Mga pangutana bahin sa Cebu Terraces Dental ra akong matubag, mao nga hunongon na nako ni dinhi. Kung gusto ka mobisita o mangutana bahin sa among serbisyo, sugod lang og bag-ong chat o tawag sa 0917 842 3910.",
+  tl: "Mga tanong lang tungkol sa Cebu Terraces Dental ang kaya kong sagutin, kaya dito ko na ito tatapusin. Kung gusto mong bumisita o magtanong tungkol sa aming mga serbisyo, magsimula lang ng bagong chat o tumawag sa 0917 842 3910.",
 };
 
 export const endChatTool: Anthropic.Tool = {

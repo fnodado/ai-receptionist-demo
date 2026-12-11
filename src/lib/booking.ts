@@ -6,19 +6,32 @@ import { z } from "zod";
 /** Must match the service names in src/data/clinic.md. */
 export const SERVICES = [
   "Consultation / check-up",
-  "Kids dental visit",
+  "Periapical X-ray",
+  "Panoramic X-ray",
+  "Cephalometric X-ray",
+  "CBCT 3D X-ray",
   "Cleaning",
-  "Fluoride treatment",
-  "Tooth-colored filling",
-  "Tooth extraction",
-  "Wisdom tooth surgery",
+  "Deep cleaning",
+  "Kids check-up and cleaning",
+  "Fluoride varnish",
+  "Pit and fissure sealant",
+  "Ceramic filling (inlay/onlay)",
+  "Simple extraction",
+  "Surgical extraction",
+  "Wisdom tooth removal",
   "Root canal treatment",
+  "Dental implant",
+  "Metal braces",
+  "Self-ligating braces",
+  "Invisalign",
+  "Braces adjustment",
+  "Bracket repair",
+  "Retainers",
+  "Teeth whitening (in-office)",
   "Dental crown",
-  "Teeth whitening (in-clinic)",
-  "Take-home whitening kit",
-  "Braces consultation",
-  "Dental X-ray",
-  "Dentures consultation",
+  "Dentures",
+  "TMJ consultation",
+  "TMJ splint therapy",
   "Other / not sure",
 ] as const;
 
@@ -38,7 +51,7 @@ const LIMITS = {
 export const requestBookingTool: Anthropic.Tool = {
   name: "request_booking",
   description:
-    "Send a booking REQUEST to Bayside Dental Studio staff. This does not confirm an appointment; " +
+    "Send a booking REQUEST to Cebu Terraces Dental staff. This does not confirm an appointment; " +
     "the clinic confirms later by phone, SMS or email. Call only after you have collected the visitor's " +
     "name, at least one contact (phone or email), the service and a preferred date/time, read the details " +
     "back, and the visitor said yes to sending them to the clinic.",

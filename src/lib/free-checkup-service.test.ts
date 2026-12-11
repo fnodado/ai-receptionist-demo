@@ -79,7 +79,7 @@ describe("submitFreeCheckup", () => {
     expect(await submitFreeCheckup(form(), NOW)).toMatchObject({ status: "created" });
   });
 
-  it.each(["2026-12-14T12:00", "2026-12-13T10:00", "2026-12-07T08:30", "2026-12-14T10:15"])(
+  it.each(["2026-12-14T17:30", "2026-12-13T15:30", "2026-12-07T08:30", "2026-12-14T10:15"])(
     "invalid slot %s: slot_taken without touching sheet or calendar",
     async (slot) => {
       expect(await submitFreeCheckup(form(slot), NOW)).toEqual({ status: "slot_taken" });

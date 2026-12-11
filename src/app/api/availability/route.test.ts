@@ -49,7 +49,7 @@ describe("GET /api/availability", () => {
     expect(body.date).toBe(date);
     expect(body.closed).toBe(false);
     expect(body.slots[0]).toEqual({ time: "09:00", available: true });
-    expect(body.slots.map((s: { time: string }) => s.time)).not.toContain("12:00");
+    expect(body.slots.map((s: { time: string }) => s.time)).toContain("12:00");
   });
 
   it("marks a busy slot unavailable and leaks no event details", async () => {
@@ -73,10 +73,6 @@ describe("GET /api/availability", () => {
     expect(past).toEqual({ date: ymd(-2), closed: true, reason: "past", slots: [] });
     const far = await (await GET(req(`?date=${ymd(90)}`))).json();
     expect(far).toMatchObject({ closed: true, reason: "too_far", slots: [] });
-    let sunday = "";
-    for (let i = 3; i < 12; i++) if (new Date(`${ymd(i)}T00:00:00Z`).getUTCDay() === 0) sunday = ymd(i);
-    const s = await (await GET(req(`?date=${sunday}`))).json();
-    expect(s).toMatchObject({ closed: true, reason: "sunday", slots: [] });
     expect(listBusy).not.toHaveBeenCalled();
   });
 

@@ -31,13 +31,13 @@ describe("endChatTool", () => {
 describe("closing lines", () => {
   it("English line is the owner-approved text", () => {
     expect(CLOSING_LINES.en).toBe(
-      "I can only help with Bayside Dental Studio questions, so I'll stop here. If you'd like to visit or ask about our services, just start a new chat or call 0917-000-0000.",
+      "I can only help with Cebu Terraces Dental questions, so I'll stop here. If you'd like to visit or ask about our services, just start a new chat or call 0917 842 3910.",
     );
   });
 
   it("all lines give the clinic phone and never end with a question", () => {
     for (const line of Object.values(CLOSING_LINES)) {
-      expect(line).toContain("0917-000-0000");
+      expect(line).toContain("0917 842 3910");
       expect(line.trim().endsWith("?")).toBe(false);
       expect(line.toLowerCase()).not.toContain("demo");
     }

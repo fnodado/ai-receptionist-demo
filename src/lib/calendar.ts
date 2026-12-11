@@ -10,19 +10,32 @@ const DEFAULT_MINUTES = 30;
 /** Minutes per service, keyed by SERVICES in booking.ts. */
 export const SERVICE_MINUTES: Record<string, number> = {
   "Consultation / check-up": 30,
-  "Kids dental visit": 30,
+  "Periapical X-ray": 15,
+  "Panoramic X-ray": 15,
+  "Cephalometric X-ray": 15,
+  "CBCT 3D X-ray": 15,
   Cleaning: 45,
-  "Fluoride treatment": 30,
-  "Tooth-colored filling": 60,
-  "Tooth extraction": 60,
-  "Wisdom tooth surgery": 90,
+  "Deep cleaning": 60,
+  "Kids check-up and cleaning": 30,
+  "Fluoride varnish": 15,
+  "Pit and fissure sealant": 30,
+  "Ceramic filling (inlay/onlay)": 90,
+  "Simple extraction": 30,
+  "Surgical extraction": 60,
+  "Wisdom tooth removal": 90,
   "Root canal treatment": 90,
+  "Dental implant": 60,
+  "Metal braces": 90,
+  "Self-ligating braces": 90,
+  Invisalign: 30,
+  "Braces adjustment": 30,
+  "Bracket repair": 30,
+  Retainers: 30,
+  "Teeth whitening (in-office)": 60,
   "Dental crown": 60,
-  "Teeth whitening (in-clinic)": 90,
-  "Take-home whitening kit": 30,
-  "Braces consultation": 30,
-  "Dental X-ray": 15,
-  "Dentures consultation": 30,
+  Dentures: 30,
+  "TMJ consultation": 45,
+  "TMJ splint therapy": 30,
   "Other / not sure": 30,
 };
 
@@ -30,16 +43,18 @@ export function serviceMinutes(service: string): number {
   return Object.hasOwn(SERVICE_MINUTES, service) ? SERVICE_MINUTES[service] : DEFAULT_MINUTES;
 }
 
-// Opening hours in minutes since midnight, by weekday (0 = Sunday). Sunday closed.
+// Opening hours in minutes since midnight, by weekday (0 = Sunday). Open every day.
 const HOURS: Record<number, { open: number; close: number } | undefined> = {
+  0: { open: 9 * 60, close: 16 * 60 },
   1: { open: 9 * 60, close: 18 * 60 },
   2: { open: 9 * 60, close: 18 * 60 },
   3: { open: 9 * 60, close: 18 * 60 },
   4: { open: 9 * 60, close: 18 * 60 },
   5: { open: 9 * 60, close: 18 * 60 },
-  6: { open: 9 * 60, close: 15 * 60 },
+  6: { open: 9 * 60, close: 18 * 60 },
 };
-const LUNCH = { start: 12 * 60, end: 13 * 60 };
+// No lunch break at this clinic (dentists are on duty straight through); an empty window disables the check.
+const LUNCH = { start: 0, end: 0 };
 const MIN_LEAD_MS = 30 * 60 * 1000;
 const LAST_START_BEFORE_CLOSE = 60;
 

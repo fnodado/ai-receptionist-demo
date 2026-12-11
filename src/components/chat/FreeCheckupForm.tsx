@@ -40,7 +40,7 @@ export const EMPTY_FREE_CHECKUP: FreeCheckupInput = {
 
 // Keep the wording in sync with CONSENT_TEXT / MARKETING_TEXT in src/lib/free-checkup.ts.
 const CONSENT_LABEL =
-  "I agree that Bayside Dental Studio may use my name, mobile number and email to confirm my free check-up and contact me about my visit.";
+  "I agree that Cebu Terraces Dental may use my name, mobile number and email to confirm my free check-up and contact me about my visit.";
 const MARKETING_LABEL = "Send me occasional clinic news and offers by SMS or email. I can opt out anytime.";
 
 /** Body for POST /api/free-checkup: drops UI-only fields. */

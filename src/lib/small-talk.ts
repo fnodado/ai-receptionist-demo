@@ -29,18 +29,18 @@ const THANKS_EMOJI = new Set(["👍", "🙏", "❤", "♥", "😊", "🙂", "�
 
 const REPLIES: Record<ChatLanguage, readonly string[]> = {
   en: [
-    "You're welcome! If anything else comes up, just message me here or call 0917-000-0000.",
+    "You're welcome! If anything else comes up, just message me here or call 0917 842 3910.",
     "Anytime! Feel free to message again if you have other questions about the clinic.",
     "Happy to help. Take care!",
   ],
   ceb: [
     "Walay sapayan! Chat lang balik kung naa pa kay pangutana.",
-    "Walay sapayan, amping! Tawag lang sa 0917-000-0000 kung naa kay kinahanglan.",
+    "Walay sapayan, amping! Tawag lang sa 0917 842 3910 kung naa kay kinahanglan.",
     "Way problema! Naa ra ko diri kung naa pa kay pangutana bahin sa clinic.",
   ],
   tl: [
     "Walang anuman! Mag-message lang ulit kung may tanong pa kayo.",
-    "Walang anuman po! Tumawag lang sa 0917-000-0000 kung may kailangan kayo.",
+    "Walang anuman po! Tumawag lang sa 0917 842 3910 kung may kailangan kayo.",
     "Walang problema! Nandito lang ako kung may tanong pa kayo tungkol sa clinic.",
   ],
 };

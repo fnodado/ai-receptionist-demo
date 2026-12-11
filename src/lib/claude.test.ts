@@ -267,7 +267,7 @@ describe("runChat request params", () => {
     expect(p.system).toEqual([{ type: "text", text: "SYSTEM PROMPT", cache_control: { type: "ephemeral" } }]);
     expect(p).not.toHaveProperty("thinking");
     expect(p).not.toHaveProperty("tool_choice");
-    expect(p.tools.map((t: { name: string }) => t.name)).toEqual(["request_booking", "show_free_checkup_form", "end_chat"]);
+    expect(p.tools.map((t: { name: string }) => t.name)).toEqual(["request_booking", "end_chat"]);
     expect(p.tools.every((t: { strict: boolean }) => t.strict)).toBe(true);
     expect(p.max_tokens).toBeGreaterThan(0);
   });
