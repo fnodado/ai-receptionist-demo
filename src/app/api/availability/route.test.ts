@@ -49,7 +49,7 @@ describe("GET /api/availability", () => {
     expect(body.date).toBe(date);
     expect(body.closed).toBe(false);
     expect(body.slots[0]).toEqual({ time: "09:00", available: true });
-    expect(body.slots.map((s: { time: string }) => s.time)).toContain("12:00");
+    expect(body.slots.map((s: { time: string }) => s.time)).not.toContain("12:00");
   });
 
   it("marks a busy slot unavailable and leaks no event details", async () => {

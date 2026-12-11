@@ -62,10 +62,10 @@ export function outcomeNote(outcome: FreeCheckupOutcome, form: FreeCheckupForm):
     case "created":
       return `${who} It was saved. Reference: ${outcome.reference}. Thank them by first name, say the request was received and the clinic will call or text to confirm the exact time, and give the reference. Never say it is booked or confirmed.`;
     case "already_claimed":
-      return `${who} It was NOT saved: the clinic's records show a free first check-up was already claimed with these details (same mobile number or email). Be candid and kind, like a friendly front-desk person: say plainly that the free check-up is one per person and these details have already used it, so it can't be claimed again. Do not say which detail matched and do not reveal any dates or other records. Then offer a regular check-up (500 PHP) and offer to send a normal booking request, and say that if they think this is a mistake they can call the clinic at 0917 842 3910.`;
+      return `${who} It was NOT saved: the clinic's records show a free first check-up was already claimed with these details (same mobile number or email). Be candid and kind, like a friendly front-desk person: say plainly that the free check-up is one per person and these details have already used it, so it can't be claimed again. Do not say which detail matched and do not reveal any dates or other records. Then offer a regular check-up (500 PHP) and offer to send a normal booking request, and say that if they think this is a mistake they can call the clinic at 0917 000 0000.`;
     case "slot_taken":
       return `${who} It was NOT saved: that time was just taken. Ask them kindly to pick another time in the form.`;
     case "unavailable":
-      return `${who} It could NOT be saved because of a technical problem. Apologise briefly, ask them to try sending the form again in a moment, or to call the clinic at 0917 842 3910.`;
+      return `${who} It could NOT be saved because of a technical problem. Apologise briefly, ask them to try sending the form again in a moment, or to call the clinic at 0917 000 0000.`;
   }
 }

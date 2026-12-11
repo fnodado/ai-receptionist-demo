@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Cebu Terraces Dental · Virtual receptionist",
+  title: "Sample Dental Clinic · Virtual receptionist",
   description:
-    "Ask Cebu Terraces Dental about dentists, services, prices and opening hours, in English, Bisaya or Tagalog, and send a booking request.",
+    "Ask Sample Dental Clinic about dentists, services, prices and opening hours, in English, Bisaya or Tagalog, and send a booking request.",
 };
 
 export const viewport: Viewport = {

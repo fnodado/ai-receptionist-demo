@@ -1,6 +1,7 @@
 import "server-only";
 
-import { manilaInstantMs, type BusyInterval } from "@/lib/calendar";
+import { manilaInstantMs } from "@/lib/calendar";
+import { DENTIST_NAMES, type CalendarEvent } from "@/lib/schedule";
 import { googleAccessToken, googleCredsConfigured } from "@/lib/google-auth";
 
 const CALENDAR_SCOPES = ["https://www.googleapis.com/auth/calendar.events"];
@@ -25,7 +26,7 @@ async function authorised(): Promise<{ token: string; signal: AbortSignal }> {
 }
 
 type ApiTime = { dateTime?: string; date?: string };
-type ApiEvent = { start?: ApiTime; end?: ApiTime; transparency?: string; status?: string };
+type ApiEvent = { start?: ApiTime; end?: ApiTime; transparency?: string; status?: string; summary?: string };
 
 function toMs(t: ApiTime | undefined): number | null {
   if (!t) return null;
@@ -43,9 +44,10 @@ function toMs(t: ApiTime | undefined): number | null {
 
 /**
  * Busy intervals overlapping [fromMs, toMs) on the booking calendar. Returns null when the calendar is
- * off or could not be read (callers fail open). Never returns titles or other event details.
+ * off or could not be read (callers fail open). Never returns titles or other event details: only the
+ * name of a dentist the title mentions ("Dr. Reyes"), so a hold blocks that dentist alone.
  */
-export async function listBusy(fromMs: number, untilMs: number): Promise<BusyInterval[] | null> {
+export async function listBusy(fromMs: number, untilMs: number): Promise<CalendarEvent[] | null> {
   const id = calendarId();
   if (!id) return null;
   try {
@@ -55,7 +57,7 @@ export async function listBusy(fromMs: number, untilMs: number): Promise<BusyInt
       timeMax: new Date(untilMs).toISOString(),
       singleEvents: "true",
       maxResults: "250",
-      fields: "items(start,end,transparency,status)",
+      fields: "items(start,end,transparency,status,summary)",
     });
     const res = await fetch(`${BASE}/${encodeURIComponent(id)}/events?${qs}`, {
       headers: { authorization: `Bearer ${token}` },
@@ -67,13 +69,14 @@ export async function listBusy(fromMs: number, untilMs: number): Promise<BusyInt
       return null;
     }
     const data = (await res.json()) as { items?: ApiEvent[] };
-    const busy: BusyInterval[] = [];
+    const busy: CalendarEvent[] = [];
     for (const ev of data.items ?? []) {
       if (ev.status === "cancelled" || ev.transparency === "transparent") continue;
       const startMs = toMs(ev.start);
       const endMs = toMs(ev.end);
       if (startMs === null || endMs === null) continue;
-      busy.push({ startMs, endMs });
+      const dentist = DENTIST_NAMES.find((n) => (ev.summary ?? "").includes(n));
+      busy.push(dentist ? { startMs, endMs, dentist } : { startMs, endMs });
     }
     return busy;
   } catch (err) {

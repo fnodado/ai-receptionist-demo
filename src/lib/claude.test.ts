@@ -148,9 +148,9 @@ describe("runChat tool loop", () => {
     const msgs = create.mock.calls[1][0].messages;
     const result = msgs[msgs.length - 1].content[0];
     expect(result.is_error).toBe(true);
-    expect(result.content).toContain("That time is already booked. Nothing was sent.");
+    expect(result.content).toContain("That time is not available any more");
     expect(result.content).toContain("do not say by whom");
-    expect(result.content).toContain("call request_booking again");
+    expect(result.content).toContain("call request_booking with the new time");
   });
 
   it("uses the booking fallback text when the model ends with no text", async () => {
@@ -218,10 +218,10 @@ describe("runChat tool loop", () => {
     expect(results[1]).toMatchObject({ tool_use_id: "tu_2", is_error: true });
   });
 
-  it("caps the loop at 3 model calls", async () => {
+  it("caps the loop at 5 model calls", async () => {
     create.mockImplementation(async () => msg("tool_use", [toolUse("tu_x", { bad: true })]));
     const r = await runChat(history);
-    expect(create).toHaveBeenCalledTimes(3);
+    expect(create).toHaveBeenCalledTimes(5);
     expect(r.reply).toMatch(/couldn't finish/);
     expect(submitBooking).not.toHaveBeenCalled();
   });
@@ -231,7 +231,7 @@ describe("runChat tool loop", () => {
       .mockResolvedValueOnce(msg("tool_use", [toolUse("tu_1", validInput)]))
       .mockResolvedValue(msg("tool_use", [toolUse("tu_2", validInput)]));
     const r = await runChat(history);
-    expect(create).toHaveBeenCalledTimes(3);
+    expect(create).toHaveBeenCalledTimes(5);
     expect(submitBooking).toHaveBeenCalledTimes(1);
     expect(r.reply).toContain("BDS-ABC123");
   });
@@ -267,7 +267,7 @@ describe("runChat request params", () => {
     expect(p.system).toEqual([{ type: "text", text: "SYSTEM PROMPT", cache_control: { type: "ephemeral" } }]);
     expect(p).not.toHaveProperty("thinking");
     expect(p).not.toHaveProperty("tool_choice");
-    expect(p.tools.map((t: { name: string }) => t.name)).toEqual(["request_booking", "end_chat"]);
+    expect(p.tools.map((t: { name: string }) => t.name)).toEqual(["check_availability", "request_booking", "end_chat"]);
     expect(p.tools.every((t: { strict: boolean }) => t.strict)).toBe(true);
     expect(p.max_tokens).toBeGreaterThan(0);
   });

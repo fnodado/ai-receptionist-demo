@@ -9,7 +9,7 @@ const MAX_CHARS = 500;
 const WARN_AT = 450;
 
 const GREETING =
-  "Hello! I'm the virtual receptionist of Cebu Terraces Dental at Ayala Center Cebu. Ask me about our dentists, services, prices and hours, or book a visit, any day of the week.\nMaayong adlaw! Pangutana lang bahin sa among mga dentista, serbisyo, presyo ug oras, o mag-book og bisita.";
+  "Hello! I'm the virtual receptionist of Sample Dental Clinic at Ayala Center Cebu. Ask me about our dentists, services, prices and hours, or book a visit, any day of the week.\nMaayong adlaw! Pangutana lang bahin sa among mga dentista, serbisyo, presyo ug oras, o mag-book og bisita.";
 
 // Real-life messages (not FAQ prompts), so visitors see the receptionist actually understand them.
 const CHIPS: { label: string; message: string }[] = [

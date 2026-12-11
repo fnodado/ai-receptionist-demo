@@ -1,8 +1,10 @@
 import "server-only";
 import { randomInt } from "node:crypto";
-import type { BookingRequest } from "@/lib/booking";
+import { dayRangeMs } from "@/lib/availability-tool";
+import type { BookingRequest, Service } from "@/lib/booking";
 import { buildEventBody, overlapsBusy, planHold } from "@/lib/calendar";
 import { calendarId, insertHold, listBusy } from "@/lib/calendar-api";
+import { findDentist, isDentistSlotFree } from "@/lib/schedule";
 
 export type CalendarOutcome = "created" | "skipped" | "failed" | "off";
 export type BookingResult = {
@@ -49,8 +51,22 @@ async function createHold(reference: string, b: BookingRequest): Promise<Calenda
 
 export async function submitBooking(b: BookingRequest): Promise<BookingResult> {
   const reference = makeReference();
-  // A taken time is refused before anything is sent. A failed lookup fails open (null).
-  if (calendarId()) {
+  // Dentist-aware check: duty hours, the clinic's own appointments and calendar holds for that dentist.
+  const dentist = findDentist(b.dentist);
+  if (dentist && b.start_local) {
+    const range = dayRangeMs(b.start_local.slice(0, 10));
+    const events = range ? ((await listBusy(range.fromMs, range.untilMs)) ?? []) : [];
+    const free = isDentistSlotFree(
+      { start_local: b.start_local, service: b.service as Service, dentist: dentist.name, checkupFirst: b.checkup_first ?? false },
+      events,
+      new Date(),
+    );
+    if (!free) {
+      console.info(`[booking] slot taken ref=${reference} dentist_check=1`);
+      return { ok: false, mode: process.env.N8N_WEBHOOK_URL ? "webhook" : "demo", reference, calendar: "skipped", reason: "slot_taken" };
+    }
+  } else if (calendarId()) {
+    // A taken time is refused before anything is sent. A failed lookup fails open (null).
     const plan = planHold(b, new Date());
     if (plan.ok) {
       const startMs = Date.parse(`${plan.start}+08:00`);

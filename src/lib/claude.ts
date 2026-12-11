@@ -2,8 +2,10 @@ import "server-only";
 
 import Anthropic from "@anthropic-ai/sdk";
 
+import { checkAvailabilityTool, runCheckAvailability } from "@/lib/availability-tool";
 import { parseBooking, requestBookingTool } from "@/lib/booking";
 import { submitBooking } from "@/lib/booking-sink";
+import { listBusy } from "@/lib/calendar-api";
 import { CLOSING_LINES, endChatTool, parseEndChat, type EndReason } from "@/lib/end-chat";
 import { showFreeCheckupFormTool } from "@/lib/free-checkup-service";
 import type { ChatMessage } from "@/lib/limits";
@@ -12,7 +14,8 @@ import { buildSystemPrompt } from "@/lib/prompt";
 
 const MODEL = "claude-opus-5-5";
 const MAX_TOKENS = 2048;
-const MAX_ITERATIONS = 3;
+// Availability lookups add a round trip, so a turn may need: check -> check another day -> book -> reply.
+const MAX_ITERATIONS = 5;
 
 export type ChatResult = {
   reply: string;
@@ -47,13 +50,13 @@ export class ChatError extends Error {
 
 const REPLY = {
   refusal:
-    "Sorry, I can't help with that here. I can answer questions about Cebu Terraces Dental or help you send a booking request. For anything else, the clinic team can help at 0917 842 3910.",
+    "Sorry, I can't help with that here. I can answer questions about Sample Dental Clinic or help you send a booking request. For anything else, the clinic team can help at 0917 000 0000.",
   empty:
     "Sorry, I didn't catch that. Could you say it another way? I can help with clinic questions and booking requests.",
   formShown: "Just fill in the short form below to claim your free first check-up.",
   truncatedNote: "(Reply cut short. Ask me to continue if you need the rest.)",
   loopExhausted:
-    "Sorry, I couldn't finish that just now. Please try again, or contact the clinic at 0917 842 3910 or hello@example.com.",
+    "Sorry, I couldn't finish that just now. Please try again, or contact the clinic at 0917 000 0000 or hello@example.com.",
 } as const;
 
 let client: Anthropic | null = null;
@@ -110,7 +113,7 @@ export async function runChat(history: ChatMessage[], opts: RunOptions = {}): Pr
         output_config: { effort: "low" },
         system,
         // This clinic has no free check-up offer, so the sign-up form tool is not offered.
-        tools: [requestBookingTool, endChatTool],
+        tools: [checkAvailabilityTool, requestBookingTool, endChatTool],
         messages,
       });
       for await (const event of stream) {
@@ -162,6 +165,12 @@ export async function runChat(history: ChatMessage[], opts: RunOptions = {}): Pr
               tool_use_id: block.id,
               content: "The form is now shown under your reply. Finish with one short, friendly sentence asking them to fill it in. Do not ask for their details in chat.",
             });
+            continue;
+          }
+          if (block.name === checkAvailabilityTool.name) {
+            const r = await runCheckAvailability(block.input, listBusy, opts.now ?? new Date());
+            console.info(JSON.stringify({ evt: "availability_checked", tool_use_id: block.id, error: r.isError }));
+            results.push({ type: "tool_result", tool_use_id: block.id, content: r.text, ...(r.isError ? { is_error: true } : {}) });
             continue;
           }
           const outcome = await handleToolUse(block, booking);
@@ -247,7 +256,7 @@ async function handleToolUse(
       console.info(JSON.stringify({ evt: "booking_slot_taken", tool_use_id: block.id }));
       return {
         result: toolResult(
-          "That time is already booked. Nothing was sent. Tell the visitor kindly that this time is taken (do not say by whom) and ask for another day or time; then call request_booking again with the new time.",
+          "That time is not available any more (already booked, or that dentist is not on duty then). Nothing was sent. Tell the visitor kindly (do not say by whom), call check_availability again, offer open times from the result, then call request_booking with the new time.",
           true,
         ),
         booking: null,

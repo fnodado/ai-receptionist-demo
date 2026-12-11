@@ -3,6 +3,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 
+import { DENTIST_NAMES } from "@/lib/schedule";
+
 /** Must match the service names in src/data/clinic.md. */
 export const SERVICES = [
   "Consultation / check-up",
@@ -51,7 +53,7 @@ const LIMITS = {
 export const requestBookingTool: Anthropic.Tool = {
   name: "request_booking",
   description:
-    "Send a booking REQUEST to Cebu Terraces Dental staff. This does not confirm an appointment; " +
+    "Send a booking REQUEST to Sample Dental Clinic staff. This does not confirm an appointment; " +
     "the clinic confirms later by phone, SMS or email. Call only after you have collected the visitor's " +
     "name, at least one contact (phone or email), the service and a preferred date/time, read the details " +
     "back, and the visitor said yes to sending them to the clinic.",
@@ -90,8 +92,16 @@ export const requestBookingTool: Anthropic.Tool = {
         anyOf: [{ type: "string" }, { type: "null" }],
         description: `Optional short note for staff, e.g. HMO name or "first visit" (max ${LIMITS.notesMax} characters). No detailed health history. null if none.`,
       },
+      dentist: {
+        anyOf: [{ type: "string", enum: [...DENTIST_NAMES] }, { type: "null" }],
+        description: "The dentist for this visit, taken from check_availability. null only if no specific time was chosen.",
+      },
+      checkup_first: {
+        type: "boolean",
+        description: "true when a 500 PHP check-up is booked right before the procedure (first-time patients, non-exempt services). The time slot then covers both.",
+      },
     },
-    required: ["name", "phone", "email", "service", "preferred_datetime", "start_local", "notes"],
+    required: ["name", "phone", "email", "service", "preferred_datetime", "start_local", "notes", "dentist", "checkup_first"],
     additionalProperties: false,
   },
 };
@@ -145,6 +155,10 @@ export const bookingSchema = z
       blankToNull,
       z.string().trim().max(LIMITS.notesMax, `notes must be at most ${LIMITS.notesMax} characters`).nullable(),
     ),
+    dentist: z
+      .preprocess(blankToNull, z.string().trim().max(40, "dentist must be at most 40 characters").nullable())
+      .optional(),
+    checkup_first: z.boolean().optional(),
   })
   .strict()
   .refine((b) => b.phone !== null || b.email !== null, {

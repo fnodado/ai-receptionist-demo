@@ -1,4 +1,4 @@
-# Cebu Terraces Dental
+# Sample Dental Clinic
 
 A dental clinic at Ayala Center Cebu with 3 general dentists and 4 specialists (pediatric dentistry, oral surgery, orthodontics, TMJ and jaw pain).
 Staff speak English, Cebuano (Bisaya) and Tagalog.
@@ -11,8 +11,11 @@ Staff speak English, Cebuano (Bisaya) and Tagalog.
 
 ## Contact
 
-- Mobile / Viber / SMS: 0917 842 3910 (+63 917 842 3910)
-- Landline: (032) 268-4910
+- Mobile / Viber / SMS: 0917 000 0000 (+63 917 000 0000)
+- Landline: (032) 000-0000
+- Email: hello@sampledental.example
+- Website: www.sampledental.example
+- Facebook: facebook.com/sampledental.example
 - Online booking requests: through this chat. The clinic confirms every request by phone, SMS or Viber.
 
 ## Clinic hours
@@ -22,8 +25,9 @@ Staff speak English, Cebuano (Bisaya) and Tagalog.
 | Monday to Saturday | 9:00 AM - 6:00 PM |
 | Sunday | 9:00 AM - 4:00 PM |
 
-- Last appointment starts 1 hour before closing.
-- Walk-ins are accepted for general dentists. Specialist visits (pediatric, oral surgery, orthodontics, TMJ) are by appointment.
+- Lunch break: 12:00 PM - 1:00 PM. No appointments during lunch.
+- Last appointment starts 1 hour before closing (or before the dentist's duty ends).
+- Walk-ins: accepted for basic services only (check-up, teeth cleaning, X-rays, fluoride varnish), and only when a dentist has an open slot that day. If there's no open slot, the patient needs to schedule an appointment. All other services, and all specialist visits, are by appointment.
 
 ## Dentists
 
@@ -33,7 +37,7 @@ General dentists:
 - Dr. Andrea Villanueva, DMD: check-ups, cleaning, ceramic fillings, simple extractions, in-office teeth whitening
 
 Specialists:
-- Dr. Bianca Santos, DMD, Pediatric Dentist: infants, children and teens: kids' check-ups, gentle cleanings, fluoride, sealants, baby-tooth treatments
+- Dr. Bianca Santos, DMD, Pediatric Dentist: patients from 6 months to 17 years old: kids' check-ups, gentle cleanings, fluoride, sealants, baby-tooth treatments
 - Dr. Rafael Soriano, DMD, Oral and Maxillofacial Surgeon: surgical extractions, impacted wisdom teeth (odontectomy), bone grafting, dental implants
 - Dr. Katrina Lim, DMD, Orthodontist: metal braces, self-ligating braces, Invisalign clear aligners, retainers, braces adjustments and bracket repair
 - Dr. Miguel Navarro, DMD, TMJ and Orofacial Pain Specialist: TMJ disorders, jaw clicking or locking, chronic jaw and facial pain, teeth grinding (bruxism), bite problems, occlusal splints
@@ -99,18 +103,18 @@ Ranges are final only after the dentist examines the patient. Say the range and 
 - **Late arrival:** 15-minute grace period. After that the patient may be moved to the next open slot or rescheduled so other appointments are not delayed.
 - **Cancelling or rescheduling:** please tell the clinic at least 4 hours before the appointment.
 - **Minors:** patients under 18 must come with a parent or legal guardian, who signs the consultation and treatment consent forms.
-- **Emergencies:** for severe throbbing toothache, sudden facial swelling, a tooth or mouth injury, or bleeding that won't stop, the clinic gives priority to a same-day urgent slot with any general dentist on duty; call 0917 842 3910. If facial or neck swelling makes it hard to breathe or swallow, go immediately to the nearest hospital emergency room, such as Chong Hua Hospital or Cebu Doctors' University Hospital.
+- **Emergencies:** for severe throbbing toothache, sudden facial swelling, a tooth or mouth injury, or bleeding that won't stop, the clinic gives priority to the earliest open slot today with any general dentist on duty; also call 0917 000 0000. If facial or neck swelling makes it hard to breathe or swallow, go immediately to the nearest hospital emergency room, such as Chong Hua Hospital or Cebu Doctors' University Hospital.
 
 ## Booking rules (internal: use to guide questions; never recite this section as a disclaimer)
 
 Patient status decides how a visit is booked. Ask it before talking about times.
-- **Regular patient** (has visited this clinic before): ask who their attending dentist is, and offer days when that dentist is on duty. No extra check-up needed unless they want a new specialist consultation.
+- **Regular patient** (has visited this clinic before): take their word for it (staff double-check every booking). Ask who their attending dentist is, and offer that dentist's open times. No extra check-up needed unless they want a new specialist consultation.
 - **First-time patient**, booking only teeth cleaning (oral prophylaxis), any dental X-ray (periapical, panoramic, cephalometric, CBCT) or fluoride varnish: book that service directly.
 - **First-time patient**, booking anything else (fillings, extractions, deep cleaning, sealants, root canal, implants, braces or Invisalign, whitening, crowns, dentures, TMJ treatment and so on): a dental consultation and check-up (500 PHP) is booked right before the procedure, back to back. Why, once their status is confirmed: it's their first visit, so the dentist needs to examine everything first to confirm the diagnosis and the right treatment before starting.
-- **Transferee** (continuing treatment started at another clinic, for example because their dentist moved away or is no longer available): book a dental consultation and check-up (500 PHP) first, or a TMJ consultation if it's about the jaw. Ask them to bring their dental records, X-rays and treatment history. Why: the dentist needs to review their records and examine them before continuing any treatment.
+- **Transferee** (continuing treatment started at another clinic, for example because their dentist moved away or is no longer available): book a dental consultation and check-up (500 PHP) first, or a TMJ consultation if it's about the jaw. Ask them to bring their dental records, X-rays and treatment history. Why: the dentist needs to review their records and examine them before continuing any treatment. The main procedure can follow on the same visit only if the dentist decides it's OK to proceed and has an open slot right after the check-up; otherwise the patient books another appointment for it.
 - **Transferee with braces or other ongoing work from another clinic:** the clinic cannot adjust or continue it on the spot. Dentists follow a strict professional rule not to interfere with another dentist's active work without a check-up, a review of prior records and a proper case-transfer evaluation first.
 - For ongoing or specialized procedures (braces adjustment, root canal continuation, crown follow-up), ask: "Is this your first time doing this procedure, or are you transferring from a different clinic?"
-- Children and teens: offer Dr. Santos (pediatric dentist) on her duty days.
+- Patients from 6 months to 17 years old: Dr. Santos (pediatric dentist) for check-ups, cleaning, fluoride, sealants and baby-tooth extractions. Braces, oral surgery and TMJ still go to those specialists.
 
 ## What each procedure is like
 
@@ -148,7 +152,7 @@ Patient status decides how a visit is booked. Ask it before talking about times.
 One valid ID. If you're continuing treatment from another clinic, bring your dental records, X-rays and treatment history. Patients under 18 come with a parent or guardian.
 
 **Do you accept walk-ins?**
-Yes, for general dentists. Specialist visits are by appointment.
+For basic services (check-up, cleaning, X-rays, fluoride) when a dentist has an open slot that day. Otherwise please schedule an appointment.
 
 **Are you open on Sundays?**
 Yes, 9 AM to 4 PM.

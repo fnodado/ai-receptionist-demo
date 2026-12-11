@@ -53,8 +53,7 @@ const HOURS: Record<number, { open: number; close: number } | undefined> = {
   5: { open: 9 * 60, close: 18 * 60 },
   6: { open: 9 * 60, close: 18 * 60 },
 };
-// No lunch break at this clinic (dentists are on duty straight through); an empty window disables the check.
-const LUNCH = { start: 0, end: 0 };
+const LUNCH = { start: 12 * 60, end: 13 * 60 };
 const MIN_LEAD_MS = 30 * 60 * 1000;
 const LAST_START_BEFORE_CLOSE = 60;
 
@@ -77,7 +76,10 @@ const localString = (d: Date) =>
   `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:00`;
 
 /** Decide whether and when to place a hold. `now` is injected for tests. */
-export function planHold(booking: Pick<BookingRequest, "start_local" | "service">, now: Date): HoldPlan {
+export function planHold(
+  booking: Pick<BookingRequest, "start_local" | "service"> & { checkup_first?: boolean },
+  now: Date,
+): HoldPlan {
   const raw = booking.start_local;
   if (raw === null || raw === undefined) return { ok: false, reason: "no_start" };
   const m = START_RE.exec(raw);
@@ -102,7 +104,8 @@ export function planHold(booking: Pick<BookingRequest, "start_local" | "service"
   if (!hours) return { ok: false, reason: "sunday" };
 
   const startMin = h * 60 + mi;
-  const minutes = serviceMinutes(booking.service);
+  // A first-time patient's 30-minute check-up comes right before the procedure, in the same hold.
+  const minutes = serviceMinutes(booking.service) + (booking.checkup_first ? 30 : 0);
   if (
     startMin < hours.open ||
     startMin > hours.close - LAST_START_BEFORE_CLOSE ||
@@ -138,7 +141,8 @@ export function buildEventBody(
     `Name: ${b.name}`,
     `Phone: ${b.phone ?? "-"}`,
     `Email: ${b.email ?? "-"}`,
-    `Service: ${b.service}`,
+    `Service: ${b.checkup_first ? `Check-up (500 PHP), then ${b.service}` : b.service}`,
+    `Dentist: ${b.dentist ?? "-"}`,
     `Requested time (visitor's words): ${b.preferred_datetime}`,
     `Notes: ${b.notes ?? "-"}`,
     "",
@@ -146,7 +150,12 @@ export function buildEventBody(
   ].join("\n");
 
   return {
-    summary: `REQUEST (unconfirmed) – ${oneLine(b.service)} – ${shortName(b.name)}`,
+    summary: [
+      "REQUEST (unconfirmed)",
+      ...(b.dentist ? [oneLine(b.dentist)] : []),
+      `${b.checkup_first ? "Check-up + " : ""}${oneLine(b.service)}`,
+      shortName(b.name),
+    ].join(" – "),
     description,
     start: { dateTime: plan.start, timeZone: CLINIC_TIME_ZONE },
     end: { dateTime: plan.end, timeZone: CLINIC_TIME_ZONE },

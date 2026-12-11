@@ -83,9 +83,15 @@ describe("planHold", () => {
     expect(plan("2026-12-14T09:00").ok).toBe(true);
   });
 
-  it("no lunch break: 12:00 and holds across noon are fine", () => {
-    expect(plan("2026-12-14T12:00").ok).toBe(true);
-    expect(plan("2026-12-14T11:30", "Cleaning").ok).toBe(true);
+  it("rejects starts inside lunch, allows 13:00", () => {
+    expect(plan("2026-12-14T12:00")).toEqual({ ok: false, reason: "lunch" });
+    expect(plan("2026-12-14T12:30")).toEqual({ ok: false, reason: "lunch" });
+    expect(plan("2026-12-14T13:00").ok).toBe(true);
+  });
+
+  it("rejects holds that run into lunch", () => {
+    expect(plan("2026-12-14T11:30", "Cleaning")).toEqual({ ok: false, reason: "lunch" });
+    expect(plan("2026-12-14T11:15", "Cleaning").ok).toBe(true);
   });
 });
 
@@ -130,13 +136,15 @@ describe("computeDayAvailability", () => {
   };
   const at = (h: number, m = 0) => manilaInstantMs(2026, 12, 14, h, m); // Mon 14 Dec 2026
 
-  it("weekday: 09:00-17:00 every 30 min, including noon", () => {
+  it("weekday: 09:00-17:00 every 30 min, no 12:00 or 12:30", () => {
     const t = times("2026-12-14").map((s) => s.time);
     expect(t[0]).toBe("09:00");
     expect(t.at(-1)).toBe("17:00");
-    expect(t).toContain("12:00");
-    expect(t).toContain("12:30");
-    expect(t).toHaveLength(17);
+    expect(t).toContain("11:30");
+    expect(t).not.toContain("12:00");
+    expect(t).not.toContain("12:30");
+    expect(t).toContain("13:00");
+    expect(t).toHaveLength(15);
   });
 
   it("Saturday ends at 17:00, Sunday at 15:00", () => {
@@ -202,10 +210,12 @@ describe("overlapsBusy", () => {
 });
 
 describe("isValidSlot", () => {
-  it.each(["2026-12-14T09:00", "2026-12-14T11:30", "2026-12-14T13:00", "2026-12-14T17:00", "2026-12-12T14:00", "2026-12-14T12:00", "2026-12-13T10:00"])("accepts %s", (s) =>
+  it.each(["2026-12-14T09:00", "2026-12-14T11:30", "2026-12-14T13:00", "2026-12-14T17:00", "2026-12-12T14:00", "2026-12-13T10:00"])("accepts %s", (s) =>
     expect(isValidSlot(s, NOW)).toBe(true),
   );
   it.each([
+    "2026-12-14T12:00", // lunch
+    "2026-12-14T12:30",
     "2026-12-14T17:30", // last start is 17:00
     "2026-12-14T08:30",
     "2026-12-14T09:15", // off grid
