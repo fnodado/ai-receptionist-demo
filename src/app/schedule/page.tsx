@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -7,6 +9,9 @@ import { Header } from "@/components/Header";
 import { dayRangeMs } from "@/lib/availability-tool";
 import { listBusy } from "@/lib/calendar-api";
 import { clinicToday, dayBoard, shiftDate, type CellKind } from "@/lib/schedule";
+import { isValidSession, STAFF_COOKIE } from "@/lib/staff-auth";
+
+import { logout } from "./actions";
 
 export const metadata: Metadata = {
   title: "Front-desk schedule · Sample Dental Clinic",
@@ -42,6 +47,7 @@ export default function SchedulePage({ searchParams }: Props) {
 async function Board({ searchParams }: Props) {
   const { date: raw } = await searchParams;
   await connection(); // "today" is request-time data
+  if (!isValidSession((await cookies()).get(STAFF_COOKIE)?.value)) redirect("/schedule/login");
   const today = clinicToday(new Date());
   const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : today;
   const range = dayRangeMs(date);
@@ -84,6 +90,11 @@ async function Board({ searchParams }: Props) {
           <Link className="rounded bg-teal-700 px-3 py-1.5 text-white hover:bg-teal-800" href={`/schedule?date=${date}`} prefetch={false}>
             Refresh
           </Link>
+          <form action={logout}>
+            <button type="submit" className="rounded border border-slate-300 px-3 py-1.5 text-slate-700 hover:bg-slate-50">
+              Log out
+            </button>
+          </form>
         </nav>
       </div>
 
