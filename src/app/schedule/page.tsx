@@ -29,7 +29,7 @@ type Props = { searchParams: Promise<{ date?: string }> };
 export default function SchedulePage({ searchParams }: Props) {
   return (
     <>
-      <Header />
+      <Header active="schedule" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-4">
         <Suspense fallback={<p className="text-sm text-slate-500">Loading schedule…</p>}>
           <Board searchParams={searchParams} />
